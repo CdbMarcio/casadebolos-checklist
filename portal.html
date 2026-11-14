@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2C1810">
+<title>Portal Casa de Bolos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FBF6EE; --card:#FFFFFF; --ink:#2C1810; --ink2:#6B5446; --mute:#9C8878;
+    --line:#EADFD0; --brand:#7B3F00; --brand2:#A0582A; --soft:#F4E9DA;
+    --ok:#2F7D4F; --okbg:#E5F2EA; --warn:#B7791F; --warnbg:#FCF1DC; --bad:#B23A2E; --badbg:#F8E3E0;
+    --c-checkpro:#2F7D4F; --c-crm:#7B3F00; --c-cmv:#3B5B8C; --c-portal:#9C8878;
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100vh}
+  h1,h2,.serif{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
+  button{font:inherit;cursor:pointer}
+  .hide{display:none!important}
+
+  /* ---------- login ---------- */
+  #tela-login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:
+    radial-gradient(1200px 600px at 10% -10%,#F1DFC6 0,transparent 60%),var(--bg)}
+  .login-box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px 28px;box-shadow:0 20px 50px -30px rgba(44,24,16,.35)}
+  .logo{width:52px;height:52px;border-radius:14px;background:var(--ink);display:grid;place-items:center;font-size:28px;margin-bottom:18px}
+  .login-box h1{font-size:26px;margin-bottom:4px}
+  .login-box p.sub{color:var(--ink2);margin-bottom:24px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+  input[type=text],input[type=password]{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#FFFCF8;color:var(--ink)}
+  input:focus{outline:2px solid var(--brand2);outline-offset:1px;border-color:transparent}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:13px 18px;font-weight:600;background:var(--brand);color:#fff}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.full{width:100%;margin-top:22px}
+  .btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);padding:8px 12px;font-size:13px}
+  .erro{background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:14px}
+  .nota{font-size:12px;color:var(--mute);margin-top:18px;text-align:center}
+
+  /* ---------- app ---------- */
+  header.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#F6EBDD}
+  .top-in{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+  .top-in .logo{width:36px;height:36px;font-size:20px;margin:0;background:#4A2A1C;border-radius:10px}
+  .top-in .t1{font-family:Fraunces,serif;font-weight:700;font-size:17px}
+  .top-in .t2{font-size:12px;color:#CDB7A3}
+  .top-in .esp{flex:1}
+  .top-in .sair{background:transparent;border:1px solid #5A3A2B;color:#F6EBDD;border-radius:8px;padding:7px 12px;font-size:13px}
+  nav.abas{max-width:1080px;margin:0 auto;padding:0 20px;display:flex;gap:4px}
+  nav.abas button{background:transparent;border:0;color:#CDB7A3;padding:10px 14px;font-weight:600;font-size:14px;border-bottom:3px solid transparent}
+  nav.abas button.on{color:#fff;border-bottom-color:#E0A96D}
+  main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+  .ola h1{font-size:28px}
+  .ola p{color:var(--ink2);margin-top:2px}
+  .grid-sis{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:22px}
+  a.sis{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative;overflow:hidden;transition:transform .12s,box-shadow .12s}
+  a.sis:hover{transform:translateY(-2px);box-shadow:0 14px 30px -20px rgba(44,24,16,.45)}
+  a.sis::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--cor)}
+  a.sis .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--soft)}
+  a.sis h2{font-size:20px}
+  a.sis p{color:var(--ink2);font-size:14px;flex:1}
+  a.sis .abrir{font-weight:600;color:var(--cor);font-size:14px}
+  .aviso-login{margin-top:20px;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink2)}
+  .vazio{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--ink2);margin-top:20px}
+
+  /* ---------- painel ---------- */
+  .barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px}
+  .barra h1{font-size:24px;flex:1;min-width:200px}
+  .chips{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}
+  .chips button{border:0;background:transparent;border-radius:7px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink2)}
+  .chips button.on{background:var(--ink);color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .kpi .v{font-family:Fraunces,serif;font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:12.5px;color:var(--ink2);margin-top:4px}
+  .bloco{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:14px}
+  .bloco h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .bloco h3 small{font-weight:400;color:var(--mute);font-size:12px}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.duas{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px solid #F3ECE2;vertical-align:middle}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600}
+  .tag.ok{background:var(--okbg);color:var(--ok)} .tag.warn{background:var(--warnbg);color:var(--warn)} .tag.bad{background:var(--badbg);color:var(--bad)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-bottom:8px}
+  .graf{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:6px}
+  .graf .col{flex:1;display:flex;flex-direction:column-reverse;gap:2px;min-width:6px;height:100%;position:relative}
+  .graf .col span{display:block;border-radius:3px 3px 0 0}
+  .graf .col:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;padding:4px 7px;border-radius:6px;white-space:nowrap;z-index:2}
+  .eixo{display:flex;gap:4px;font-size:10.5px;color:var(--mute);margin-top:4px}
+  .eixo div{flex:1;text-align:center;min-width:6px;overflow:hidden}
+  .barrah{height:8px;border-radius:4px;background:#F3ECE2;overflow:hidden;min-width:60px}
+  .barrah i{display:block;height:100%;border-radius:4px}
+  .msg{font-size:13px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .msg a{color:var(--brand);font-weight:600}
+  .rol{overflow-x:auto}
+
+  /* ---------- permissões ---------- */
+  .perm td input{width:18px;height:18px;accent-color:var(--brand)}
+  .perm td.c{text-align:center}
+  .salvar{position:sticky;bottom:16px;display:flex;justify-content:flex-end;margin-top:14px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
+  .demo{background:#E0A96D;color:var(--ink);text-align:center;font-size:12.5px;font-weight:600;padding:6px}
+</style>
+</head>
+<body>
+
+<div id="faixa-demo" class="demo hide">Modo demonstração — dados fictícios. No endereço publicado o portal usa os dados reais.</div>
+
+<!-- =========== LOGIN =========== -->
+<section id="tela-login" class="hide">
+  <form class="login-box" id="form-login" autocomplete="on">
+    <div class="logo">🎂</div>
+    <h1>Casa de Bolos</h1>
+    <p class="sub">Portal único dos sistemas da rede</p>
+    <label for="lg-user">Usuário</label>
+    <input type="text" id="lg-user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="o mesmo do CheckPro">
+    <label for="lg-pass">Senha</label>
+    <input type="password" id="lg-pass" autocomplete="current-password">
+    <div id="lg-erro" class="erro hide"></div>
+    <button class="btn full" id="lg-btn" type="submit">Entrar</button>
+    <p class="nota">Use o mesmo usuário e senha do CheckPro.</p>
+  </form>
+</section>
+
+<!-- =========== APP =========== -->
+<section id="tela-app" class="hide">
+  <header class="top">
+    <div class="top-in">
+      <div class="logo">🎂</div>
+      <div><div class="t1">Casa de Bolos</div><div class="t2" id="hdr-quem"></div></div>
+      <div class="esp"></div>
+      <button class="sair" id="btn-sair">Sair</button>
+    </div>
+    <nav class="abas" id="abas">
+      <button data-aba="inicio" class="on">Início</button>
+      <button data-aba="uso" class="so-admin">Utilização</button>
+      <button data-aba="perm" class="so-admin">Acessos</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Início -->
+    <div id="aba-inicio">
+      <div class="ola">
+        <h1 id="ola-nome"></h1>
+        <p id="ola-data"></p>
+      </div>
+      <div class="grid-sis" id="grid-sis"></div>
+      <div class="aviso-login" id="aviso-login"></div>
+    </div>
+
+    <!-- Utilização -->
+    <div id="aba-uso" class="hide">
+      <div class="barra">
+        <h1>Utilização dos sistemas</h1>
+        <div class="chips" id="chips-periodo">
+          <button data-p="hoje" class="on">Hoje</button>
+          <button data-p="7">7 dias</button>
+          <button data-p="30">30 dias</button>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="bloco">
+        <h3>Acessos por dia <small id="graf-sub"></small></h3>
+        <div class="legenda" id="graf-leg"></div>
+        <div class="graf" id="graf"></div>
+        <div class="eixo" id="graf-eixo"></div>
+      </div>
+
+      <div class="duas">
+        <div class="bloco">
+          <h3>Por loja <small>aberturas de sistema pelo portal</small></h3>
+          <div class="rol"><table id="tb-lojas"></table></div>
+        </div>
+        <div class="bloco">
+          <h3>Checklists enviados <small>direto do CheckPro</small></h3>
+          <div class="rol"><table id="tb-check"></table></div>
+          <div id="check-msg"></div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3>Por pessoa</h3>
+        <div class="rol"><table id="tb-pessoas"></table></div>
+      </div>
+
+      <div class="bloco">
+        <h3>Sem acesso no período</h3>
+        <div id="sem-acesso"></div>
+      </div>
+      <p class="msg">Os acessos contam a partir do dia em que o portal entrou no ar e só registram quem abre os sistemas pelo portal. Quem entra direto pelo link antigo não aparece aqui.</p>
+    </div>
+
+    <!-- Acessos / permissões -->
+    <div id="aba-perm" class="hide">
+      <div class="barra"><h1>Quem vê o quê</h1></div>
+      <p style="color:var(--ink2);margin-bottom:6px">Marque os sistemas que cada pessoa vê no portal. Isso só controla os atalhos: cada sistema continua pedindo o próprio login onde ainda não está integrado.</p>
+      <div class="bloco rol">
+        <table class="perm" id="tb-perm"></table>
+      </div>
+      <div class="salvar"><button class="btn" id="btn-salvar-perm">Salvar acessos</button></div>
+    </div>
+  </main>
+</section>
+
+<script type="module">
+// ═════════════════════════════════════════════════════════════
+//  CONFIGURAÇÃO
+// ═════════════════════════════════════════════════════════════
+// Mesmo projeto Firebase do CheckPro: o login é o mesmo e, como o portal fica
+// no mesmo endereço (GitHub Pages), o CheckPro abre já logado.
+const firebaseConfig = {
+  apiKey: "AIzaSyDWrPl9XrcFGQB_X13Pa1RC3nwqUz2Oj-g",
+  authDomain: "casa-de-bolos-checklist.firebaseapp.com",
+  projectId: "casa-de-bolos-checklist",
+  storageBucket: "casa-de-bolos-checklist.firebasestorage.app",
+  messagingSenderId: "912637980142",
+  appId: "1:912637980142:web:6c10825f5ac055e75f32ff"
+};
+const AUTH_DOMINIO = '@casadebolos.app';   // igual ao CheckPro
+const FB = 'https://www.gstatic.com/firebasejs/10.7.1/';
+
+const SISTEMAS = {
+  checkpro:{ nome:'CheckPro', icone:'✅', cor:'var(--c-checkpro)', hex:'#2F7D4F',
+             desc:'Checklists, ponto, auditoria e estoque das lojas.',
+             url:'./?via=portal', login:'Entra direto com o login do portal.' },
+  crm:     { nome:'CRM', icone:'💬', cor:'var(--c-crm)', hex:'#7B3F00',
+             desc:'Clientes, segmentos, reativação e disparos de WhatsApp.',
+             url:'https://crm-casa-de-bolos-production.up.railway.app', login:'Pede a senha da equipe do CRM.' },
+  cmv:     { nome:'CMV e Estoque', icone:'📦', cor:'var(--c-cmv)', hex:'#3B5B8C',
+             desc:'Contagem, entradas, transferências, compras e preços.',
+             url:'https://casadebolos-cmv.web.app', login:'Pede o login do sistema de CMV.' },
+};
+const ORDEM = ['checkpro','crm','cmv'];
+const LOJAS = {meier:'Méier',tijuca:'Tijuca',copacabana:'Copacabana',botafogo:'Botafogo',ilha:'Ilha do Governador'};
+const PAPEIS = {admin:'Administrador',user:'Loja',ponto:'Ponto',auditor:'Auditor'};
+
+// ═════════════════════════════════════════════════════════════
+//  ESTADO
+// ═════════════════════════════════════════════════════════════
+const S = { demo:false, fb:null, perfil:null, permissoes:{}, usuarios:[], periodo:'hoje' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const diaLocal = d => new Date(d).toLocaleDateString('sv-SE');   // AAAA-MM-DD no fuso do aparelho
+const fmtHora = iso => { const d=new Date(iso); const hoje=diaLocal(new Date())===diaLocal(d);
+  return (hoje?'hoje ':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ')+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); };
+function toast(t){ const el=document.createElement('div'); el.className='toast'; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(),2600); }
+function mostrar(tela){ $('tela-login').classList.toggle('hide',tela!=='login'); $('tela-app').classList.toggle('hide',tela!=='app'); }
+
+// ═════════════════════════════════════════════════════════════
+//  FIREBASE (com modo demonstração quando não carrega)
+// ═════════════════════════════════════════════════════════════
+async function carregarFirebase(){
+  const real = /github\.io$|^localhost$|^127\.0\.0\.1$|web\.app$|firebaseapp\.com$/.test(location.hostname);
+  if(!real) return null;
+  try{
+    const [{initializeApp},fa,fs] = await Promise.all([
+      import(FB+'firebase-app.js'), import(FB+'firebase-auth.js'), import(FB+'firebase-firestore.js')]);
+    const app = initializeApp(firebaseConfig);
+    return { auth:fa.getAuth(app), db:fs.getFirestore(app), fa, fs };
+  }catch(e){ console.warn('Firebase não carregou:', e); return null; }
+}
+
+async function iniciar(){
+  S.fb = await carregarFirebase();
+  if(!S.fb){ S.demo=true; $('faixa-demo').classList.remove('hide'); demoIniciar(); return; }
+  const {auth,fa} = S.fb;
+  fa.onAuthStateChanged(auth, async u=>{
+    if(!u){ S.perfil=null; mostrar('login'); return; }
+    try{ await entrar(u); }
+    catch(e){ console.error(e); mostrarErro('Não foi possível carregar seu perfil. Tente de novo.'); await fa.signOut(auth); }
+  });
+}
+
+function mostrarErro(t){ const el=$('lg-erro'); el.textContent=t; el.classList.remove('hide'); }
+
+$('form-login').addEventListener('submit', async ev=>{
+  ev.preventDefault();
+  const login=$('lg-user').value.trim().toLowerCase(), pass=$('lg-pass').value;
+  $('lg-erro').classList.add('hide');
+  if(!login||!pass){ mostrarErro('Preencha usuário e senha.'); return; }
+  if(S.demo){ demoEntrar(login); return; }
+  const btn=$('lg-btn'); btn.disabled=true; btn.textContent='Entrando…';
+  try{
+    await S.fb.fa.signInWithEmailAndPassword(S.fb.auth, login+AUTH_DOMINIO, pass);
+    // onAuthStateChanged continua daqui
+  }catch(e){
+    const cod=e.code||'';
+    if(['auth/invalid-credential','auth/invalid-login-credentials','auth/user-not-found','auth/wrong-password'].includes(cod))
+      mostrarErro('Usuário ou senha incorretos. Se você nunca entrou no CheckPro desde a atualização de segurança, entre uma vez por lá para ativar o acesso.');
+    else if(cod==='auth/too-many-requests') mostrarErro('Muitas tentativas. Espere alguns minutos e tente de novo.');
+    else if(cod==='auth/network-request-failed') mostrarErro('Sem conexão com a internet.');
+    else mostrarErro('Não foi possível entrar ('+cod+').');
+  }finally{ btn.disabled=false; btn.textContent='Entrar'; }
+});
+
+async function entrar(u){
+  const {db,fs}=S.fb;
+  const login=(u.email||'').replace(AUTH_DOMINIO,'');
+  let perfil=null;
+  try{ const s=await fs.getDoc(fs.doc(db,'perfis',u.uid)); if(s.exists()) perfil=s.data(); }catch(e){ console.warn('perfis:',e.message); }
+  if(!perfil) perfil={login, name:login, role:'user', store:''};
+  S.perfil={uid:u.uid, login:perfil.login||login, nome:perfil.name||login, role:perfil.role||'user', loja:perfil.store||''};
+  await carregarPermissoes();
+  registrar('portal','login');
+  montarApp();
+}
+
+async function sair(){
+  if(S.demo){ S.perfil=null; mostrar('login'); return; }
+  await S.fb.fa.signOut(S.fb.auth);
+}
+$('btn-sair').onclick=sair;
+
+// ═════════════════════════════════════════════════════════════
+//  PERMISSÕES (portal_config/permissoes)
+// ═════════════════════════════════════════════════════════════
+async function carregarPermissoes(){
+  if(S.demo) return;
+  try{ const s=await S.fb.fs.getDoc(S.fb.fs.doc(S.fb.db,'portal_config','permissoes'));
+       S.permissoes = s.exists() ? (s.data().porLogin||{}) : {}; }
+  catch(e){ console.warn('permissoes:',e.message); S.permissoes={}; }
+}
+function sistemasDe(login, role){
+  if(Array.isArray(S.permissoes[login])) return ORDEM.filter(k=>S.permissoes[login].includes(k));
+  return role==='admin' ? [...ORDEM] : ['checkpro'];     // padrão até o admin ajustar
+}
+
+// ═════════════════════════════════════════════════════════════
+//  REGISTRO DE USO (portal_uso)
+// ═════════════════════════════════════════════════════════════
+function registrar(sistema, acao){
+  const p=S.perfil; if(!p) return;
+  const reg={ uid:p.uid, login:p.login, nome:p.nome, role:p.role, loja:p.loja||'', sistema, acao,
+              ts:new Date().toISOString(), dia:diaLocal(new Date()) };
+  if(S.demo){ DEMO.uso.push(reg); return; }
+  const {db,fs}=S.fb;
+  fs.addDoc(fs.collection(db,'portal_uso'), reg).catch(e=>console.warn('registro de uso não gravou:', e.message));
+}
+
+// ═════════════════════════════════════════════════════════════
+//  TELA INICIAL
+// ═════════════════════════════════════════════════════════════
+function montarApp(){
+  const p=S.perfil, adm=p.role==='admin';
+  $('hdr-quem').textContent = p.nome + (p.loja&&LOJAS[p.loja] ? ' · '+LOJAS[p.loja] : adm?' · Administração':'');
+  document.querySelectorAll('.so-admin').forEach(b=>b.classList.toggle('hide',!adm));
+  const h=new Date().getHours(); const saud = h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  $('ola-nome').textContent = `${saud}, ${p.nome.split(' ')[0]}`;
+  $('ola-data').textContent = new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  const meus = sistemasDe(p.login, p.role);
+  $('grid-sis').innerHTML = meus.length ? meus.map(k=>{ const s=SISTEMAS[k]; return `
+    <a class="sis" href="${s.url}" target="_blank" rel="noopener" data-sis="${k}" style="--cor:${s.cor}">
+      <div class="ic">${s.icone}</div><h2>${s.nome}</h2><p>${s.desc}</p><span class="abrir">Abrir →</span>
+    </a>`; }).join('') : '';
+  if(!meus.length) $('grid-sis').innerHTML='<div class="vazio">Nenhum sistema liberado para você ainda. Fale com a administração.</div>';
+  const pedem = meus.filter(k=>k!=='checkpro');
+  $('aviso-login').classList.toggle('hide', !pedem.length);
+  $('aviso-login').innerHTML = pedem.length ? '🔑 '+pedem.map(k=>`<b>${SISTEMAS[k].nome}</b>: ${SISTEMAS[k].login.charAt(0).toLowerCase()+SISTEMAS[k].login.slice(1)}`).join(' · ')+' Deixe o navegador salvar a senha para não digitar de novo.' : '';
+  document.querySelectorAll('a.sis').forEach(a=>a.addEventListener('click',()=>registrar(a.dataset.sis,'abrir')));
+  irAba('inicio');
+  mostrar('app');
+}
+
+document.querySelectorAll('#abas button').forEach(b=>b.onclick=()=>irAba(b.dataset.aba));
+function irAba(aba){
+  if(aba!=='inicio' && S.perfil?.role!=='admin') aba='inicio';
+  document.querySelectorAll('#abas button').forEach(b=>b.classList.toggle('on',b.dataset.aba===aba));
+  ['inicio','uso','perm'].forEach(a=>$('aba-'+a).classList.toggle('hide',a!==aba));
+  if(aba==='uso') carregarUso();
+  if(aba==='perm') montarPermissoes();
+}
+
+// ═════════════════════════════════════════════════════════════
+//  PAINEL DE UTILIZAÇÃO (só admin)
+// ═════════════════════════════════════════════════════════════
+document.querySelectorAll('#chips-periodo button').forEach(b=>b.onclick=()=>{
+  S.periodo=b.dataset.p;
+  document.querySelectorAll('#chips-periodo button').forEach(x=>x.classList.toggle('on',x===b));
+  carregarUso();
+});
+function inicioPeriodo(){
+  const d=new Date(); d.setHours(0,0,0,0);
+  if(S.periodo!=='hoje') d.setDate(d.getDate()-(+S.periodo-1));
+  return d;
+}
+
+async function listarUsuarios(){
+  if(S.demo) return DEMO.usuarios;
+  const {db,fs}=S.fb;
+  // usuarios = cadastro do CheckPro (lê só nome, login, papel e loja)
+  for(const col of ['usuarios','perfis']){
+    try{
+      const snap=await fs.getDocs(fs.collection(db,col)); const lista=[];
+      snap.forEach(d=>{ const x=d.data(); if(x.login) lista.push({login:x.login,nome:x.name||x.login,role:x.role||'user',loja:x.store||''}); });
+      if(lista.length) return lista;
+    }catch(e){ console.warn(col+':',e.message); }
+  }
+  return [];
+}
+
+async function lerUso(desde){
+  if(S.demo) return DEMO.uso.filter(r=>r.ts>=desde.toISOString());
+  const {db,fs}=S.fb;
+  const snap=await fs.getDocs(fs.query(fs.collection(db,'portal_uso'), fs.where('ts','>=',desde.toISOString())));
+  const out=[]; snap.forEach(d=>out.push(d.data())); return out;
+}
+
+// Conta checklists sem baixar as fotos (contagem no servidor)
+async function contarChecklists(desde){
+  if(S.demo) return { porLoja:DEMO.checklists(desde), erro:null };
+  const {db,fs}=S.fb; const iso=desde.toISOString(); const porLoja={}; let erro=null;
+  await Promise.all(Object.keys(LOJAS).map(async loja=>{
+    try{
+      const q=fs.query(fs.collection(db,'checklists'), fs.where('store','==',loja), fs.where('ts','>=',iso));
+      porLoja[loja]=(await fs.getCountFromServer(q)).data().count;
+    }catch(e){ porLoja[loja]=null; erro=erro||e; }
+  }));
+  return { porLoja, erro };
+}
+
+async function carregarUso(){
+  $('kpis').innerHTML='<div class="kpi"><div class="l">Carregando…</div></div>';
+  const desde=inicioPeriodo();
+  let uso=[], usuarios=[], chk={porLoja:{},erro:null};
+  try{ [uso,usuarios,chk]=await Promise.all([lerUso(desde), listarUsuarios(), contarChecklists(desde)]); S.usuarios=usuarios; }
+  catch(e){
+    $('kpis').innerHTML=`<div class="msg" style="grid-column:1/-1">Não consegui ler os registros de uso (${esc(e.code||e.message)}). Confira se as regras do Firestore foram atualizadas — passo 3 do guia.</div>`;
+    return;
+  }
+  const aberturas = uso.filter(r=>r.acao==='abrir');
+  const pessoas = new Set(uso.map(r=>r.login));
+  const lojasAtivas = new Set(uso.filter(r=>r.loja).map(r=>r.loja));
+  const porSis = {}; ORDEM.forEach(k=>porSis[k]=aberturas.filter(r=>r.sistema===k).length);
+  const top = ORDEM.slice().sort((a,b)=>porSis[b]-porSis[a])[0];
+  const totalChk = Object.values(chk.porLoja).some(v=>v===null) ? null : Object.values(chk.porLoja).reduce((a,b)=>a+(b||0),0);
+
+  $('kpis').innerHTML = [
+    [pessoas.size, 'pessoas entraram no portal'],
+    [aberturas.length, 'sistemas abertos pelo portal'],
+    [`${lojasAtivas.size}/5`, 'lojas com acesso'],
+    [totalChk===null?'—':totalChk, 'checklists enviados no CheckPro'],
+    [aberturas.length? SISTEMAS[top].nome : '—', 'sistema mais aberto'],
+  ].map(([v,l])=>`<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
+
+  desenharGrafico(aberturas, desde);
+  tabelaLojas(aberturas, uso);
+  tabelaChecklists(chk);
+  tabelaPessoas(uso, usuarios);
+  semAcesso(uso, usuarios);
+}
+
+function desenharGrafico(aberturas, desde){
+  const dias=[]; const d=new Date(desde);
+  const hoje=diaLocal(new Date());
+  if(S.periodo==='hoje'){
+    // por hora
+    const horas=[...Array(24).keys()].filter(h=>h>=6&&h<=23);
+    const cont=h=>{ const o={}; ORDEM.forEach(k=>o[k]=aberturas.filter(r=>r.sistema===k&&new Date(r.ts).getHours()===h).length); return o; };
+    $('graf-sub').textContent='hoje, por hora';
+    pintar(horas.map(h=>({rot:h+'h', v:cont(h)})));
+    return;
+  }
+  while(diaLocal(d)<=hoje){ dias.push(diaLocal(d)); d.setDate(d.getDate()+1); }
+  $('graf-sub').textContent = S.periodo==='7'?'últimos 7 dias':'últimos 30 dias';
+  pintar(dias.map(dia=>{ const o={}; ORDEM.forEach(k=>o[k]=aberturas.filter(r=>r.sistema===k&&r.dia===dia).length);
+    const [,m,dd]=dia.split('-'); return {rot:`${dd}/${m}`, v:o}; }));
+}
+function pintar(series){
+  const max=Math.max(1,...series.map(s=>ORDEM.reduce((a,k)=>a+s.v[k],0)));
+  $('graf-leg').innerHTML=ORDEM.map(k=>`<span><i class="dot" style="background:${SISTEMAS[k].hex}"></i>${SISTEMAS[k].nome}</span>`).join('');
+  $('graf').innerHTML=series.map(s=>{ const tot=ORDEM.reduce((a,k)=>a+s.v[k],0);
+    const tip=`${s.rot}: ${tot} — `+ORDEM.map(k=>SISTEMAS[k].nome+' '+s.v[k]).join(', ');
+    return `<div class="col" data-tip="${esc(tip)}">`+ORDEM.map(k=>s.v[k]?`<span style="height:${s.v[k]/max*100}%;background:${SISTEMAS[k].hex}"></span>`:'').join('')+'</div>'; }).join('');
+  const passo=Math.ceil(series.length/10);
+  $('graf-eixo').innerHTML=series.map((s,i)=>`<div>${i%passo===0?s.rot:''}</div>`).join('');
+}
+
+function tabelaLojas(aberturas, uso){
+  const linhas=Object.entries(LOJAS).map(([k,n])=>{
+    const o={}; ORDEM.forEach(s=>o[s]=aberturas.filter(r=>r.loja===k&&r.sistema===s).length);
+    const pess=new Set(uso.filter(r=>r.loja===k).map(r=>r.login)).size;
+    return {n,o,pess,tot:ORDEM.reduce((a,s)=>a+o[s],0)};
+  }).sort((a,b)=>b.tot-a.tot);
+  const sem=aberturas.filter(r=>!LOJAS[r.loja]).length;
+  $('tb-lojas').innerHTML=`<tr><th>Loja</th><th class="n">Pessoas</th>${ORDEM.map(s=>`<th class="n">${SISTEMAS[s].nome}</th>`).join('')}</tr>`+
+    linhas.map(l=>`<tr><td>${l.tot?'':'<span class="tag bad">sem uso</span> '}${esc(l.n)}</td><td class="n">${l.pess}</td>${ORDEM.map(s=>`<td class="n">${l.o[s]||'·'}</td>`).join('')}</tr>`).join('')+
+    (sem?`<tr><td style="color:var(--mute)">Administração / sem loja</td><td></td>${ORDEM.map(s=>`<td class="n">${aberturas.filter(r=>!LOJAS[r.loja]&&r.sistema===s).length||'·'}</td>`).join('')}</tr>`:'');
+}
+
+function tabelaChecklists({porLoja, erro}){
+  const vals=Object.values(porLoja).filter(v=>v!==null); const max=Math.max(1,...vals);
+  $('tb-check').innerHTML='<tr><th>Loja</th><th class="n">Enviados</th><th></th></tr>'+
+    Object.entries(LOJAS).map(([k,n])=>{ const v=porLoja[k];
+      return `<tr><td>${esc(n)}</td><td class="n">${v===null||v===undefined?'—':v}</td><td style="width:45%"><div class="barrah"><i style="width:${v?v/max*100:0}%;background:var(--c-checkpro)"></i></div></td></tr>`; }).join('');
+  let msg='';
+  if(erro){
+    const link=(String(erro.message||'').match(/https:\/\/console\.firebase\.google\.com\S+/)||[])[0];
+    msg = link
+      ? `<div class="msg">Falta criar um índice no Firestore para contar checklists por loja. <a href="${esc(link)}" target="_blank" rel="noopener">Criar índice (1 clique)</a> — fica pronto em alguns minutos.</div>`
+      : `<div class="msg">Não consegui contar os checklists (${esc(erro.code||erro.message)}).</div>`;
+  }
+  $('check-msg').innerHTML=msg;
+}
+
+function tabelaPessoas(uso, usuarios){
+  const mapa={};
+  uso.forEach(r=>{ const m=mapa[r.login]||(mapa[r.login]={login:r.login,nome:r.nome,loja:r.loja,entradas:0,ab:{},ult:''});
+    if(r.acao==='login') m.entradas++; else m.ab[r.sistema]=(m.ab[r.sistema]||0)+1;
+    if(r.ts>m.ult) m.ult=r.ts; });
+  const lista=Object.values(mapa).sort((a,b)=>b.ult.localeCompare(a.ult));
+  if(!lista.length){ $('tb-pessoas').innerHTML='<tr><td style="color:var(--mute)">Ninguém entrou pelo portal neste período.</td></tr>'; return; }
+  $('tb-pessoas').innerHTML=`<tr><th>Pessoa</th><th>Loja</th><th class="n">Entradas</th>${ORDEM.map(s=>`<th class="n">${SISTEMAS[s].nome}</th>`).join('')}<th>Último acesso</th></tr>`+
+    lista.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(LOJAS[p.loja]||'—')}</td><td class="n">${p.entradas}</td>${ORDEM.map(s=>`<td class="n">${p.ab[s]||'·'}</td>`).join('')}<td>${fmtHora(p.ult)}</td></tr>`).join('');
+}
+
+function semAcesso(uso, usuarios){
+  const ativos=new Set(uso.map(r=>r.login));
+  const faltam=usuarios.filter(u=>!ativos.has(u.login));
+  if(!usuarios.length){ $('sem-acesso').innerHTML='<p style="color:var(--mute);font-size:13px">Não consegui ler a lista de usuários do CheckPro.</p>'; return; }
+  if(!faltam.length){ $('sem-acesso').innerHTML='<p><span class="tag ok">Todos</span> entraram no período.</p>'; return; }
+  const porLoja={}; faltam.forEach(u=>(porLoja[u.loja||'']=porLoja[u.loja||'']||[]).push(u));
+  $('sem-acesso').innerHTML='<table>'+Object.keys(porLoja).sort().map(l=>`<tr><td style="width:160px;font-weight:600">${esc(LOJAS[l]||'Sem loja')}</td><td>${porLoja[l].map(u=>`<span class="tag warn" style="margin:2px">${esc(u.nome)}</span>`).join(' ')}</td></tr>`).join('')+'</table>';
+}
+
+// ═════════════════════════════════════════════════════════════
+//  ACESSOS (permissões por pessoa)
+// ═════════════════════════════════════════════════════════════
+async function montarPermissoes(){
+  $('tb-perm').innerHTML='<tr><td>Carregando…</td></tr>';
+  const usuarios = S.usuarios.length ? S.usuarios : (S.usuarios=await listarUsuarios());
+  if(!usuarios.length){ $('tb-perm').innerHTML='<tr><td>Não consegui ler a lista de usuários do CheckPro.</td></tr>'; return; }
+  const ord=usuarios.slice().sort((a,b)=>(a.loja||'zz').localeCompare(b.loja||'zz')||a.nome.localeCompare(b.nome));
+  $('tb-perm').innerHTML=`<tr><th>Pessoa</th><th>Loja</th><th>Papel</th>${ORDEM.map(s=>`<th class="c">${SISTEMAS[s].nome}</th>`).join('')}</tr>`+
+    ord.map(u=>{ const tem=sistemasDe(u.login,u.role);
+      return `<tr data-login="${esc(u.login)}"><td>${esc(u.nome)}<div style="font-size:12px;color:var(--mute)">${esc(u.login)}</div></td><td>${esc(LOJAS[u.loja]||'—')}</td><td>${esc(PAPEIS[u.role]||u.role)}</td>`+
+        ORDEM.map(s=>`<td class="c"><input type="checkbox" data-s="${s}" ${tem.includes(s)?'checked':''} aria-label="${esc(SISTEMAS[s].nome)} para ${esc(u.nome)}"></td>`).join('')+'</tr>'; }).join('');
+}
+$('btn-salvar-perm').onclick=async()=>{
+  const porLogin={};
+  document.querySelectorAll('#tb-perm tr[data-login]').forEach(tr=>{
+    porLogin[tr.dataset.login]=[...tr.querySelectorAll('input:checked')].map(i=>i.dataset.s); });
+  if(S.demo){ S.permissoes=porLogin; toast('Acessos salvos (demonstração)'); montarApp(); irAba('perm'); return; }
+  const btn=$('btn-salvar-perm'); btn.disabled=true;
+  try{
+    await S.fb.fs.setDoc(S.fb.fs.doc(S.fb.db,'portal_config','permissoes'),{porLogin, atualizadoEm:new Date().toISOString(), por:S.perfil.login});
+    S.permissoes=porLogin; toast('Acessos salvos');
+    montarApp(); irAba('perm');
+  }catch(e){ toast('Não salvou: '+(e.code||e.message)); }
+  finally{ btn.disabled=false; }
+};
+
+// ═════════════════════════════════════════════════════════════
+//  DEMONSTRAÇÃO (só fora do endereço publicado)
+// ═════════════════════════════════════════════════════════════
+const DEMO={ usuarios:[], uso:[], checklists:()=>({}) };
+function demoIniciar(){
+  const nomes={meier:['Ana Paula','Carlos','Juliana','Rafael','Bianca'],tijuca:['Simone','Patrícia','Diego','Larissa'],
+    botafogo:['Jonatas','Fernanda','Bruno','Camila'],copacabana:['Filipe','Débora','Thiago','Aline'],ilha:['Samy','Marcos','Renata']};
+  DEMO.usuarios=[{login:'marcio',nome:'Márcio',role:'admin',loja:''},{login:'fabiola',nome:'Fabíola',role:'admin',loja:''},{login:'helen',nome:'Helen',role:'admin',loja:''}];
+  Object.entries(nomes).forEach(([l,ns])=>ns.forEach(n=>DEMO.usuarios.push({login:n.toLowerCase().replace(/\s/g,'').normalize('NFD').replace(/[̀-ͯ]/g,''),nome:n,role:'user',loja:l})));
+  let seed=7; const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const peso={meier:1,tijuca:.8,botafogo:.7,copacabana:.75,ilha:.35};
+  for(let dd=29; dd>=0; dd--){
+    DEMO.usuarios.forEach(u=>{
+      const p = u.role==='admin' ? .9 : peso[u.loja]*.85;
+      if(rnd()>p) return;
+      const base=new Date(); base.setDate(base.getDate()-dd); base.setHours(7+Math.floor(rnd()*12),Math.floor(rnd()*60),0,0);
+      if(base>new Date()) return;
+      const reg=(s,a,min)=>{ const t=new Date(base.getTime()+min*60000); if(t>new Date()) return;
+        DEMO.uso.push({login:u.login,nome:u.nome,role:u.role,loja:u.loja,sistema:s,acao:a,ts:t.toISOString(),dia:diaLocal(t)}); };
+      reg('portal','login',0); reg('checkpro','abrir',1);
+      if(u.role==='admin'){ if(rnd()>.4) reg('crm','abrir',20); if(rnd()>.5) reg('cmv','abrir',40); }
+      else if(['Simone','Jonatas','Filipe','Débora','Ana Paula'].includes(u.nome)){ if(rnd()>.5) reg('crm','abrir',30); if(rnd()>.7) reg('cmv','abrir',50); }
+      if(rnd()>.6) reg('checkpro','abrir',240);
+    });
+  }
+  DEMO.checklists=desde=>{ const dias=Math.max(1,Math.round((Date.now()-desde)/864e5)); const o={};
+    Object.keys(LOJAS).forEach(l=>o[l]=Math.round(dias*6*peso[l]*(0.85+((l.length*7)%5)/20))); return o; };
+  S.permissoes={};
+  ['simone','jonatas','filipe','debora','anapaula'].forEach(l=>S.permissoes[l]=['checkpro','crm','cmv']);
+  mostrar('login');
+  $('lg-user').value='marcio'; $('lg-pass').value='demo';
+  $('form-login').querySelector('.nota').textContent='Demonstração: qualquer senha entra. Teste "marcio" (admin) ou "simone" (loja).';
+}
+function demoEntrar(login){
+  const u=DEMO.usuarios.find(x=>x.login===login);
+  if(!u){ mostrarErro('Usuário não existe na demonstração. Use "marcio" ou "simone".'); return; }
+  S.perfil={uid:'demo-'+login, login:u.login, nome:u.nome, role:u.role, loja:u.loja};
+  registrar('portal','login'); montarApp();
+}
+
+iniciar();
+</script>
+</body>
+</html>
