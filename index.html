@@ -1669,6 +1669,17 @@ async function initFirebase(){
       getAuthFn = fa.getAuth;
       initializeAppFn = initializeApp;
       console.log('✅ Firebase Auth pronto');
+      // Portal único: se já houver sessão (ex.: veio do portal), entra direto sem pedir senha
+      fa.onAuthStateChanged(auth, async u=>{
+        // só entra direto quando veio do portal (tablets compartilhados continuam pedindo login)
+        if(!u || ST.user || new URLSearchParams(location.search).get('via')!=='portal') return;
+        try{
+          if(document.readyState==='loading') await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+          const login=(u.email||'').replace(AUTH_DOMINIO,'');
+          const perfil=await obterPerfil(u.uid, login);
+          if(perfil && !ST.user) entrarComPerfil(perfil);
+        }catch(e){ console.warn('Sessão automática:', e.message); }
+      });
     }catch(e){ console.warn('Auth não carregou:', e.message); }
     fbReady = true;
     console.log('✅ Firebase conectado');
