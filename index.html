@@ -337,6 +337,8 @@ select:focus,input:focus{border-color:var(--gd);}
     </div>
     <!-- FINANCEIRO (item direto) -->
     <button class="tab" onclick="goTab('financeiro');closeMenu()" id="tab-financeiro" style="display:none"><span class="tab-ic">💰</span><span class="tab-tx">Financeiro</span></button>
+    <!-- DOCUMENTOS (item direto) -->
+    <button class="tab" onclick="goTab('documentos');closeMenu()" id="tab-documentos" style="display:none"><span class="tab-ic">📄</span><span class="tab-tx">Documentos</span></button>
     <!-- GRUPO ADMIN -->
     <div class="tab-group" id="grp-admin">
       <button class="tab-grouphead" onclick="toggleGroup('admin')"><span class="tab-ic">⚙️</span><span class="tab-tx">Admin</span><span class="grp-arrow">▾</span></button>
@@ -929,6 +931,29 @@ select:focus,input:focus{border-color:var(--gd);}
     </div>
   </div>
   </div>
+  <!-- DOCUMENTOS -->
+  <div style="display:none" id="scr-documentos">
+  <div class="body-wrap">
+    <h1 class="pg-title">Documentos</h1>
+    <p class="pg-sub">Licenças e documentos obrigatórios — vencimentos e renovação</p>
+
+    <div class="fg" id="doc-loja-wrap">
+      <span class="fl">📍 Loja</span>
+      <div class="sw"><select id="doc-loja" onchange="loadDocumentos()"></select></div>
+    </div>
+
+    <div id="doc-resumo" style="margin-bottom:14px;"></div>
+
+    <div style="font-size:.72rem;font-weight:700;color:var(--md);text-transform:uppercase;letter-spacing:.8px;margin:6px 0 8px;">📋 Documentos da loja</div>
+    <div id="doc-lista-loja"></div>
+
+    <div style="font-size:.72rem;font-weight:700;color:var(--md);text-transform:uppercase;letter-spacing:.8px;margin:18px 0 8px;">🩺 ASO dos funcionários</div>
+    <div id="doc-lista-aso"></div>
+
+    <p style="font-size:.68rem;color:var(--lt);line-height:1.5;margin-top:16px;">🔔 Os destinatários do Z-API são avisados automaticamente 30 e 10 dias antes de cada vencimento (quando o admin abre o app). Ao salvar uma nova data de renovação, os avisos reiniciam para o novo vencimento.</p>
+  </div>
+  </div>
+
   <!-- FINANCEIRO -->
   <div style="display:none" id="scr-financeiro">
   <div class="body-wrap">
@@ -1669,17 +1694,6 @@ async function initFirebase(){
       getAuthFn = fa.getAuth;
       initializeAppFn = initializeApp;
       console.log('✅ Firebase Auth pronto');
-      // Portal único: se já houver sessão (ex.: veio do portal), entra direto sem pedir senha
-      fa.onAuthStateChanged(auth, async u=>{
-        // só entra direto quando veio do portal (tablets compartilhados continuam pedindo login)
-        if(!u || ST.user || new URLSearchParams(location.search).get('via')!=='portal') return;
-        try{
-          if(document.readyState==='loading') await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
-          const login=(u.email||'').replace(AUTH_DOMINIO,'');
-          const perfil=await obterPerfil(u.uid, login);
-          if(perfil && !ST.user) entrarComPerfil(perfil);
-        }catch(e){ console.warn('Sessão automática:', e.message); }
-      });
     }catch(e){ console.warn('Auth não carregou:', e.message); }
     fbReady = true;
     console.log('✅ Firebase conectado');
@@ -2455,6 +2469,8 @@ function entrarComPerfil(user){
   document.getElementById('tab-funcionarios').style.display=ehAdmin?'':'none';
   document.getElementById('tab-segmento').style.display=ehAdmin?'':'none';
   document.getElementById('tab-financeiro').style.display=ehAdmin?'':'none';
+  // Documentos: admin e loja (role 'user'); ponto/auditor não veem
+  document.getElementById('tab-documentos').style.display=(ehAdmin || user.role==='user')?'':'none';
   ocultarGruposVazios();
   buildStoreSelect(user);
   showPage('pg-app');
@@ -2463,6 +2479,7 @@ function entrarComPerfil(user){
   // Relatório semanal automático (só admin, 1x por semana)
   if(user.role==='admin'){
     setTimeout(()=>verificarRelatorioSemanal(), 8000);
+    setTimeout(()=>verificarAlertasDocumentos(), 12000);
   }
 }
 
@@ -2524,7 +2541,7 @@ function buildStoreSelect(user){
 //  NAVIGATION
 // ═══════════════════════════════════════════════
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on');}
-function showAllScr(active){['sel','cl','ok','hist','painel','score','ia','auditoria','padrao','estoque-ia','ponto','ponto-eq','funcionarios','financeiro','segmento','admin'].forEach(s=>{const el=document.getElementById('scr-'+s);if(el)el.style.display=s===active?'':'none';});}
+function showAllScr(active){['sel','cl','ok','hist','painel','score','ia','auditoria','padrao','estoque-ia','ponto','ponto-eq','funcionarios','financeiro','documentos','segmento','admin'].forEach(s=>{const el=document.getElementById('scr-'+s);if(el)el.style.display=s===active?'':'none';});}
 function goTab(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   document.getElementById('tab-'+t)?.classList.add('on');
@@ -2542,6 +2559,7 @@ function goTab(t){
   else if(t==='funcionarios'){showAllScr('funcionarios');loadFuncionarios();}
   else if(t==='segmento'){showAllScr('segmento');loadSegmento();}
   else if(t==='financeiro'){showAllScr('financeiro');initFinanceiro();}
+  else if(t==='documentos'){showAllScr('documentos');loadDocumentos();}
   else if(t==='admin'){showAllScr('admin');renderAdmin();loadZApiConfig();syncZApiFromFirebase();}
 }
 function goBack(){goTab('sel');}
@@ -3616,6 +3634,181 @@ async function enviarRelatorioLojaAuto(storeKey, recAtual){
   const msg=montarRelatorioLoja(cls, nome, hoje);
   try{ await enviarZApi(msg, null); console.log('✅ Relatório automático enviado:', nome); }
   catch(e){ console.warn('Relatório auto:', e.message); }
+}
+
+// ═══════════════════════════════════════════════
+//  DOCUMENTOS OBRIGATÓRIOS (licenças/vencimentos)
+// ═══════════════════════════════════════════════
+const DOCS_LOJA = [
+  {slug:'alvara', nome:'Alvará de abertura'},
+  {slug:'dedetizacao', nome:'Dedetização'},
+  {slug:'licenciamento_sanitario', nome:'Licenciamento sanitário'},
+  {slug:'manut_exaustao', nome:'Manutenção exaustão'},
+  {slug:'manut_esgoto', nome:'Manutenção esgoto'},
+  {slug:'manut_ar', nome:'Manut. ar cond./geladeiras/câmara fria'},
+  {slug:'pgr', nome:'PGR'},
+  {slug:'ltcat', nome:'LTCAT'},
+  {slug:'pcmso', nome:'PCMSO'},
+  {slug:'licenca_bombeiro', nome:'Licença Bombeiro'},
+  {slug:'laudo_potabilidade', nome:'Laudo de potabilidade'},
+  {slug:'os_lavagem_caixa', nome:"O.S. de lavagem de caixa d'água"},
+];
+let documentosCache = [];
+
+function statusDoc(venc){
+  if(!venc) return {txt:'Sem data', cor:'var(--lt)', bg:'var(--bg3)', dias:null};
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const p=venc.split('-'); const d=new Date(+p[0],+p[1]-1,+p[2]);
+  const dias=Math.round((d-hoje)/86400000);
+  if(dias<0)   return {txt:`Vencido há ${-dias}d`, cor:'var(--rd)', bg:'rgba(239,68,68,.12)', dias};
+  if(dias<=10) return {txt:`Vence em ${dias}d`,  cor:'var(--rd)', bg:'rgba(239,68,68,.12)', dias};
+  if(dias<=30) return {txt:`Vence em ${dias}d`,  cor:'var(--or)', bg:'rgba(245,158,11,.12)', dias};
+  return {txt:`Vence em ${dias}d`, cor:'var(--gn)', bg:'rgba(34,197,94,.12)', dias};
+}
+
+async function syncDocumentos(){
+  if(!fbReady || !db) return;
+  try{
+    const snap=await getDocs(collection(db,'documentos'));
+    documentosCache=snap.docs.map(d=>({id:d.id, ...d.data()}));
+  }catch(e){ console.warn('syncDocumentos:', e.message); }
+}
+
+async function loadDocumentos(){
+  const sel=document.getElementById('doc-loja');
+  const wrap=document.getElementById('doc-loja-wrap');
+  const ehAdmin = ST.user.role==='admin' || ST.user.store==='todas';
+  if(sel && sel.options.length===0){
+    if(ehAdmin){
+      sel.innerHTML=Object.entries(STORES).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+      wrap.style.display='';
+    } else {
+      sel.innerHTML=`<option value="${ST.user.store}">${STORES[ST.user.store]||ST.user.store}</option>`;
+      sel.value=ST.user.store; wrap.style.display='none';
+    }
+  }
+  const loja = ehAdmin ? (sel.value||Object.keys(STORES)[0]) : ST.user.store;
+  document.getElementById('doc-lista-loja').innerHTML='<div style="font-size:.8rem;color:var(--lt);padding:8px;">⏳ Carregando...</div>';
+  document.getElementById('doc-lista-aso').innerHTML='';
+  await syncDocumentos();
+  await syncFuncionariosFromFirebase();
+  renderDocumentos(loja);
+}
+
+function renderDocumentos(loja){
+  const porId={}; documentosCache.forEach(d=>porId[d.id]=d);
+  let crit=0, aten=0, ok=0, semData=0;
+  const cont=(st)=>{ if(st.dias===null) semData++; else if(st.dias<=10) crit++; else if(st.dias<=30) aten++; else ok++; };
+
+  // Documentos da loja
+  const htmlLoja = DOCS_LOJA.map(dc=>{
+    const doc=porId[`${loja}__${dc.slug}`]||{};
+    const st=statusDoc(doc.vencimento||''); cont(st);
+    return linhaDoc(`loja:${dc.slug}`, dc.nome, doc.vencimento||'', st);
+  }).join('');
+  document.getElementById('doc-lista-loja').innerHTML=htmlLoja;
+
+  // ASO por funcionário
+  const funcs=getFuncionarios().filter(f=>f.loja===loja && (f.status||'ativo')==='ativo').sort((a,b)=>a.nome.localeCompare(b.nome));
+  let htmlAso;
+  if(!funcs.length){
+    htmlAso='<div style="font-size:.8rem;color:var(--lt);padding:8px;">Nenhum funcionário ativo nesta loja. Cadastre em Admin → Funcionários.</div>';
+  } else {
+    htmlAso=funcs.map(f=>{
+      const doc=porId[`aso__${f.id}`]||{};
+      const st=statusDoc(doc.vencimento||''); cont(st);
+      return linhaDoc(`aso:${f.id}`, 'ASO · '+f.nome, doc.vencimento||'', st);
+    }).join('');
+  }
+  document.getElementById('doc-lista-aso').innerHTML=htmlAso;
+
+  document.getElementById('doc-resumo').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:var(--rs);padding:10px;text-align:center;"><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--rd);">${crit}</div><div style="font-size:.62rem;color:var(--lt);">Vencido/≤10d</div></div>
+      <div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:var(--rs);padding:10px;text-align:center;"><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--or);">${aten}</div><div style="font-size:.62rem;color:var(--lt);">≤30 dias</div></div>
+      <div style="background:var(--bg3);border:1px solid var(--line);border-radius:var(--rs);padding:10px;text-align:center;"><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--md);">${semData}</div><div style="font-size:.62rem;color:var(--lt);">Sem data</div></div>
+    </div>`;
+}
+
+function linhaDoc(chave, nome, venc, st){
+  const safe=chave.replace(/'/g,"\\'");
+  return `<div style="background:var(--wm);border:1px solid var(--line);border-left:3px solid ${st.cor};border-radius:var(--rs);padding:11px 12px;margin-bottom:8px;">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+      <div style="flex:1;font-size:.84rem;font-weight:600;color:var(--br);">${nome}</div>
+      <span style="font-size:.62rem;font-weight:700;color:${st.cor};background:${st.bg};padding:2px 8px;border-radius:20px;white-space:nowrap;">${st.txt}</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input type="date" id="dvenc-${safe}" value="${venc}" style="flex:1;padding:8px;border-radius:var(--rs);border:1px solid var(--line);font-family:inherit;font-size:.82rem;">
+      <button onclick="salvarDocumento('${safe}')" class="btn" style="width:auto;padding:8px 16px;font-size:.78rem;">Salvar</button>
+    </div>
+  </div>`;
+}
+
+async function salvarDocumento(chave){
+  const input=document.getElementById('dvenc-'+chave);
+  if(!input) return;
+  const venc=input.value;
+  if(!venc){ toast('Informe a data de vencimento.'); return; }
+  if(!fbReady || !db){ toast('⚠️ Firebase offline — tente com internet.'); return; }
+
+  const ehAdmin = ST.user.role==='admin' || ST.user.store==='todas';
+  const loja = ehAdmin ? document.getElementById('doc-loja').value : ST.user.store;
+
+  let id, dados;
+  if(chave.startsWith('loja:')){
+    const slug=chave.slice(5);
+    const dc=DOCS_LOJA.find(x=>x.slug===slug);
+    id=`${loja}__${slug}`;
+    dados={tipo:slug, nome:dc?dc.nome:slug, store:loja, storeName:STORES[loja]||loja};
+  } else {
+    const funcId=chave.slice(4);
+    const f=getFuncionarios().find(x=>x.id===funcId);
+    id=`aso__${funcId}`;
+    dados={tipo:'aso', funcId, funcNome:f?f.nome:'', nome:'ASO · '+(f?f.nome:''), store:loja, storeName:STORES[loja]||loja};
+  }
+  dados.vencimento=venc;
+  dados.atualizadoPor=ST.user.name;
+  dados.atualizadoEm=new Date().toISOString();
+  dados.a30=''; dados.a10=''; // reinicia alertas para o novo vencimento
+
+  try{ await setDoc(doc(db,'documentos',id), dados, {merge:true}); toast('✅ Vencimento salvo!'); }
+  catch(e){ toast('Erro ao salvar: '+(e.message||'')); return; }
+
+  const idx=documentosCache.findIndex(d=>d.id===id);
+  const novo={id, ...dados};
+  if(idx>=0) documentosCache[idx]=novo; else documentosCache.push(novo);
+  renderDocumentos(loja);
+}
+
+// Alerta "melhor esforço": ao abrir o app (admin), avisa 30 e 10 dias antes
+async function verificarAlertasDocumentos(){
+  const config=getZApiConfig();
+  if(!(config.ativo!==false && config.destinatarios && config.destinatarios.length>0)) return;
+  await syncDocumentos();
+  for(const d of documentosCache){
+    if(!d.vencimento) continue;
+    const st=statusDoc(d.vencimento);
+    if(st.dias===null) continue;
+    let alvo=null, campo=null;
+    if(st.dias<=10 && st.dias>=0 && d.a10!==d.vencimento){ alvo=10; campo='a10'; }
+    else if(st.dias<=30 && st.dias>10 && d.a30!==d.vencimento){ alvo=30; campo='a30'; }
+    if(!alvo) continue;
+
+    const dataBR=d.vencimento.split('-').reverse().join('/');
+    let msg=`⚠️ *DOCUMENTO A VENCER*\n`;
+    msg+=`🏪 ${d.storeName||STORES[d.store]||d.store}\n`;
+    msg+=`📄 ${d.nome}\n`;
+    msg+=`📅 Vence em ${st.dias} dia(s) — ${dataBR}\n\n`;
+    msg+=`Providencie a renovação e atualize a nova data no sistema.\n\n`;
+    msg+=`_${getNomeEmpresa()} · Controle de Documentos_`;
+    try{
+      await enviarZApi(msg, null);
+      const upd={}; upd[campo]=d.vencimento;
+      if(fbReady && db){ try{ await setDoc(doc(db,'documentos',d.id), upd, {merge:true}); }catch(e){} }
+      d[campo]=d.vencimento;
+      console.log('✅ Alerta de documento enviado:', d.nome, alvo+'d');
+    }catch(e){ console.warn('Alerta doc:', e.message); }
+  }
 }
 
 async function loadPainel(){
@@ -7552,6 +7745,8 @@ window.salvarNomeEmpresa=salvarNomeEmpresa;
 window.initFinanceiro=initFinanceiro;
 window.finTab=finTab;
 window.loadFinanceiro=loadFinanceiro;
+window.loadDocumentos=loadDocumentos;
+window.salvarDocumento=salvarDocumento;
 window.salvarLancamento=salvarLancamento;
 window.renderDRE=renderDRE;
 window.exportarDRE=exportarDRE;
