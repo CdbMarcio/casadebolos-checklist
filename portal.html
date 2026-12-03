@@ -12,7 +12,7 @@
     --bg:#FBF6EE; --card:#FFFFFF; --ink:#2C1810; --ink2:#6B5446; --mute:#9C8878;
     --line:#EADFD0; --brand:#7B3F00; --brand2:#A0582A; --soft:#F4E9DA;
     --ok:#2F7D4F; --okbg:#E5F2EA; --warn:#B7791F; --warnbg:#FCF1DC; --bad:#B23A2E; --badbg:#F8E3E0;
-    --c-checkpro:#2F7D4F; --c-crm:#7B3F00; --c-cmv:#3B5B8C; --c-portal:#9C8878;
+    --c-checkpro:#2F7D4F; --c-crm:#7B3F00; --c-cmv:#3B5B8C; --c-conf:#8A5A1E; --c-portal:#9C8878;
     --r:14px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -236,8 +236,11 @@ const SISTEMAS = {
   cmv:     { nome:'CMV e Estoque', icone:'📦', cor:'var(--c-cmv)', hex:'#3B5B8C',
              desc:'Contagem, entradas, transferências, compras e preços.',
              url:'https://casadebolos-cmv.web.app', login:'Pede o login do sistema de CMV.' },
+  conf:    { nome:'Conferência financeira', icone:'💰', cor:'var(--c-conf)', hex:'#8A5A1E',
+             desc:'Fechamento de caixa × maquininha, PIX, iFood, 99Food e produção.',
+             url:'https://cdbmarcio.github.io/casadebolos-checklist/conferencia.html', login:'Pede o e-mail e a senha do CMV (só administradores liberados).' },
 };
-const ORDEM = ['checkpro','crm','cmv'];
+const ORDEM = ['checkpro','crm','cmv','conf'];
 const LOJAS = {meier:'Méier',tijuca:'Tijuca',copacabana:'Copacabana',botafogo:'Botafogo',ilha:'Ilha do Governador'};
 const PAPEIS = {admin:'Administrador',user:'Loja',ponto:'Ponto',auditor:'Auditor'};
 
@@ -328,7 +331,8 @@ async function carregarPermissoes(){
   catch(e){ console.warn('permissoes:',e.message); S.permissoes={}; }
 }
 function sistemasDe(login, role){
-  if(Array.isArray(S.permissoes[login])) return ORDEM.filter(k=>S.permissoes[login].includes(k));
+  const soAdm = (k)=> k!=='conf' || role==='admin';      // conferência financeira: só administrador
+  if(Array.isArray(S.permissoes[login])) return ORDEM.filter(k=>S.permissoes[login].includes(k) || (k==='conf' && role==='admin')).filter(soAdm);
   return role==='admin' ? [...ORDEM] : ['checkpro'];     // padrão até o admin ajustar
 }
 

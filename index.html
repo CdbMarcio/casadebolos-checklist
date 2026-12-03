@@ -346,6 +346,7 @@ select:focus,input:focus{border-color:var(--gd);}
         <button class="tab" onclick="goTab('admin');closeMenu()" id="tab-admin" style="display:none"><span class="tab-ic">🛠️</span><span class="tab-tx">Configurações</span></button>
         <button class="tab" onclick="goTab('funcionarios');closeMenu()" id="tab-funcionarios" style="display:none"><span class="tab-ic">🪪</span><span class="tab-tx">Funcionários</span></button>
         <button class="tab" onclick="goTab('segmento');closeMenu()" id="tab-segmento" style="display:none"><span class="tab-ic">🎯</span><span class="tab-tx">Segmento</span></button>
+        <button class="tab" onclick="window.open('https://cdbmarcio.github.io/casadebolos-checklist/conferencia.html','_blank');closeMenu()" id="tab-conferencia" style="display:none"><span class="tab-ic">💰</span><span class="tab-tx">Conferência financeira</span></button>
       </div>
     </div>
   </div>
@@ -2468,6 +2469,7 @@ function entrarComPerfil(user){
   document.getElementById('tab-ponto-eq').style.display=ehAdmin?'':'none';
   document.getElementById('tab-funcionarios').style.display=ehAdmin?'':'none';
   document.getElementById('tab-segmento').style.display=ehAdmin?'':'none';
+  document.getElementById('tab-conferencia').style.display=ehAdmin?'':'none';
   document.getElementById('tab-financeiro').style.display=ehAdmin?'':'none';
   // Documentos: admin e loja (role 'user'); ponto/auditor não veem
   document.getElementById('tab-documentos').style.display=(ehAdmin || user.role==='user')?'':'none';
