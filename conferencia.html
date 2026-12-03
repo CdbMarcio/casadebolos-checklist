@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferência Financeira Diária — CheckPro</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-sha512@0.9.0/build/sha512.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/aes-js@3.1.2/index.js"></script>
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--ink:#22201d;--mut:#6f6a63;--line:#e4dfd8;--acc:#7a3e1d;--acc2:#a85a2e;
+--ok:#1f7a4a;--okbg:#e6f4ec;--div:#b42318;--divbg:#fdecea;--pend:#8a6d00;--pendbg:#fff6d6;--info:#2f5b9a;--infobg:#e9f0fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+header{background:var(--acc);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header .badge{font-size:11px;background:rgba(255,255,255,.18);padding:3px 8px;border-radius:99px}
+header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff}
+nav{display:flex;gap:4px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:12px 14px;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);font-weight:500}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc)}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.card h3{font-size:13px;margin:16px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:140px;resize:vertical}
+button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.pri:disabled{opacity:.5;cursor:default}
+button.sm{padding:4px 9px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.slot{border:1.5px dashed var(--line);border-radius:9px;padding:12px;background:#fcfbf9;position:relative}
+.slot.ok{border-style:solid;border-color:#9fd1b4;background:#f4fbf7}
+.slot.err{border-style:solid;border-color:#f0a59d;background:#fff7f6}
+.slot b{display:block;margin-bottom:2px}
+.slot .s{font-size:12px;color:var(--mut);min-height:18px}
+.slot input[type=file]{width:100%;margin-top:8px;font-size:12px;padding:5px;background:#fff}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-div{background:var(--divbg);color:var(--div)}.p-pend{background:var(--pendbg);color:var(--pend)}.p-info{background:var(--infobg);color:var(--info)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:var(--mut);letter-spacing:.03em;font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.div td{background:#fffafa}
+.det{font-size:12px;color:var(--mut)}
+.al{padding:9px 12px;border-radius:8px;margin-bottom:8px;font-size:13px}
+.al.erro{background:var(--divbg);color:#7a1a12}.al.aviso{background:var(--pendbg);color:#5c4900}.al.info{background:var(--infobg);color:#1f3f6e}
+.big{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.big .st{font-size:20px;font-weight:700}
+.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:120px}
+.kpi .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11px;color:var(--mut)}
+.hide{display:none!important}
+.muted{color:var(--mut)}
+.tabs2{display:flex;gap:6px;margin-bottom:8px}
+.tabs2 button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px;max-height:360px;overflow:auto;padding:4px}
+.prodgrid label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;border-bottom:1px solid #f0ece6;padding:3px 0}
+.prodgrid input{width:64px;padding:4px 6px;text-align:right}
+.busy{position:fixed;inset:0;background:rgba(246,244,241,.75);display:flex;align-items:center;justify-content:center;z-index:9;font-weight:600}
+#login{max-width:380px;margin:60px auto}
+.scroll{overflow-x:auto}
+@media print{header,nav,.noprint,#tabConferir .card.inputs{display:none!important}main{padding:0}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Conferência Financeira Diária</h1><span class="badge" id="modo"></span>
+  <span class="sp"></span><span id="usuario" style="font-size:12px"></span>
+  <button class="sm hide" id="btnSair">Sair</button>
+</header>
+<div id="login" class="card hide">
+  <h2>Acesso restrito a administradores</h2>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <label class="f">E-mail (o mesmo do sistema de CMV)<input id="lgEmail" type="email" autocomplete="username" autocapitalize="none"></label>
+    <label class="f">Senha<input id="lgSenha" type="password" autocomplete="current-password"></label>
+    <button class="pri" id="btnEntrar">Entrar</button>
+    <div id="lgMsg" class="det"></div>
+  </div>
+</div>
+<div id="app" class="hide">
+<nav><button data-t="Conferir" class="on">Conferir</button><button data-t="Historico">Histórico</button><button data-t="Lojas">Lojas e ajustes</button></nav>
+<main>
+<section id="tabConferir">
+  <div class="card inputs">
+    <div class="row">
+      <label class="f">Loja<select id="selLoja"></select></label>
+      <label class="f">Dia conferido<input type="date" id="selData"></label>
+      <span class="det" style="padding-bottom:9px">A conferência é feita no dia seguinte, com os arquivos do dia escolhido.</span>
+    </div>
+    <h3>Arquivos do dia</h3>
+    <div class="grid">
+      <div class="slot" id="sl-fech"><b>1. Planilha de fechamento</b><div class="s">Planilha do mês da loja (.xlsx). A aba do dia é escolhida pela data.</div><input type="file" accept=".xlsx,.xlsm,.xls" data-k="fech"><div class="row hide" id="fechSenhaRow" style="margin-top:6px"><input type="password" id="fechSenha" placeholder="Senha da planilha" style="flex:1"><button class="sm pri" id="btnFechSenha">Abrir</button></div></div>
+      <div class="slot" id="sl-cart"><b>2. Maquininha Sicredi</b><div class="s">Relatório Simplificado de Vendas (.csv)</div><input type="file" accept=".csv,.txt,.xlsx" data-k="cart"></div>
+      <div class="slot" id="sl-pix"><b>3. Extrato PIX Sicredi</b><div class="s">Movimentações PIX do dia (.xlsx)</div><input type="file" accept=".xlsx,.xls,.csv" data-k="pix"></div>
+      <div class="slot" id="sl-ifood"><b>4. iFood</b><div class="s">Relatório de pedidos do Portal do Parceiro (.xlsx)</div><input type="file" accept=".xlsx,.xls,.csv" data-k="ifood"></div>
+      <div class="slot" id="sl-n99"><b>5. 99Food</b><div class="s">Relatório do portal 99Food, ou digite o valor dos itens</div><input type="file" accept=".xlsx,.xls,.csv" data-k="n99"><div class="row" style="margin-top:6px"><input id="n99manual" placeholder="ou valor manual (R$)" style="width:100%"></div></div>
+    </div>
+    <h3>6. Produção informada</h3>
+    <div class="tabs2"><button class="sm on" data-pm="wpp">Colar mensagem do WhatsApp</button><button class="sm" data-pm="form">Formulário</button></div>
+    <div id="pm-wpp"><textarea id="txtWpp" placeholder="Cole aqui a mensagem de produção do dia, uma linha por sabor. Ex.:&#10;18 banana com canela&#10;Formigueiro 11&#10;pote brigadeiro: 10"></textarea><div class="det" id="wppInfo"></div></div>
+    <div id="pm-form" class="hide"><div class="row" style="margin-bottom:6px"><input id="prodBusca" placeholder="Buscar sabor…"><span class="det">Os sabores vêm da planilha de fechamento.</span></div><div class="prodgrid" id="prodGrid"><span class="det">Envie a planilha de fechamento para listar os sabores.</span></div></div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="btnConferir" disabled>Conferir</button><span class="det" id="msgConf"></span></div>
+  </div>
+  <div id="resultado"></div>
+</section>
+<section id="tabHistorico" class="hide">
+  <div class="card"><div class="row"><label class="f">Loja<select id="hLoja"><option value="">Todas</option></select></label><label class="f">Mês<input type="month" id="hMes"></label><button id="btnHist">Atualizar</button></div></div>
+  <div class="card"><div class="scroll"><table id="tbHist"><thead><tr><th>Data</th><th>Loja</th><th>Situação</th><th class="n">Cartões</th><th class="n">PIX</th><th class="n">iFood</th><th class="n">Caixa</th><th class="n">Produção</th><th>Por</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  <div id="histDet"></div>
+</section>
+<section id="tabLojas" class="hide">
+  <div class="card"><h2>Regras gerais</h2>
+    <div class="row">
+      <label class="f">Tolerância por item (R$)<input id="cfgTol" type="number" step="0.01" style="width:120px"></label>
+      <label class="f" style="flex:1;min-width:260px">Nomes que são transferências entre as próprias empresas (separados por vírgula)<input id="cfgProprios"></label>
+    </div>
+  </div>
+  <div class="card"><h2>Identificação das lojas</h2>
+    <p class="det">Serve para o sistema recusar arquivo de outra loja enviado por engano. Campo vazio = sem checagem; o sistema oferece preencher na primeira conferência.</p>
+    <div class="scroll"><table id="tbLojas"><thead><tr><th>Loja</th><th>Nº estabelecimento (maquininha)</th><th>ID da loja no iFood</th><th>Titular da conta PIX</th></tr></thead><tbody></tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="btnSalvarCfg">Salvar ajustes</button><span class="det" id="cfgMsg"></span></div>
+  </div>
+  <div class="card"><h2>Senha das planilhas</h2><p class="det">Fica guardada só neste aparelho, para não precisar digitar toda vez.</p>
+    <div class="row"><label class="f">Senha<input id="cfgSenha" type="password"></label><button id="btnSenha">Guardar neste aparelho</button><button id="btnSenhaLimpa">Esquecer</button><span class="det" id="senhaMsg"></span></div></div>
+</section>
+</main>
+</div>
+<div class="busy hide" id="busy">Processando…</div>
+
+<script>/* Conferência Financeira Diária — núcleo (leitura de arquivos + regras)
+   Funciona no navegador (CheckPro) e no Node (testes).
+   Dependências globais: XLSX (SheetJS), sha512 (js-sha512), aesjs (aes-js). */
+(function (root) {
+  "use strict";
+  const XLSX = root.XLSX, sha512 = root.sha512, aesjs = root.aesjs;
+
+  // ---------------- utilidades ----------------
+  const norm = (s) => String(s == null ? "" : s)
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toUpperCase().replace(/\s+/g, " ").trim();
+  const num = (v) => {
+    if (v == null || v === "" || v === "-") return 0;
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    let s = String(v).replace(/R\$/g, "").replace(/\s/g, "");
+    if (s === "" || s === "-") return 0;
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  };
+  const brl = (n) => "R$ " + (n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const MESES = ["JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+  const toU8 = (buf) => buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  const b64 = (s) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  const cat = (...a) => { const len = a.reduce((t, x) => t + x.length, 0); const o = new Uint8Array(len); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+  const u32 = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
+  const H = (u8) => new Uint8Array(sha512.arrayBuffer(u8));
+  const fit = (u8, len, padByte) => { if (u8.length >= len) return u8.slice(0, len); const o = new Uint8Array(len).fill(padByte); o.set(u8); return o; };
+  const dataBR = (d) => d ? `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}` : "";
+  const parseDataBR = (s) => { const m = String(s || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${pad2(m[2])}-${pad2(m[1])}` : null; };
+
+  // ---------------- planilha com senha (Excel "Agile Encryption") ----------------
+  function isCFB(u8) { return u8[0] === 0xD0 && u8[1] === 0xCF && u8[2] === 0x11 && u8[3] === 0xE0; }
+  function attrs(xml, tag) {
+    const m = xml.match(new RegExp("<(?:\\w+:)?" + tag + "\\b([^>]*)>"));
+    if (!m) return null;
+    const o = {}; m[1].replace(/(\w+)="([^"]*)"/g, (_, k, v) => { o[k] = v; }); return o;
+  }
+  function decryptAgile(buf, password) {
+    const u8 = toU8(buf);
+    const cfb = XLSX.CFB.read(u8, { type: "array" });
+    const info = XLSX.CFB.find(cfb, "EncryptionInfo"), pkg = XLSX.CFB.find(cfb, "EncryptedPackage");
+    if (!info || !pkg) throw new Error("Arquivo protegido em formato não reconhecido.");
+    const ic = toU8(info.content), pc = toU8(pkg.content);
+    const ver = ic[0] | (ic[1] << 8), ver2 = ic[2] | (ic[3] << 8);
+    if (!(ver === 4 && ver2 === 4)) throw new Error("Tipo de proteção da planilha não suportado (salve no Excel 2010 ou mais novo).");
+    const xml = new TextDecoder("utf-8").decode(ic.slice(8));
+    const kd = attrs(xml, "keyData"), ek = attrs(xml, "encryptedKey");
+    if (!kd || !ek) throw new Error("Informações de criptografia ausentes.");
+    if (norm(ek.hashAlgorithm) !== "SHA512" || norm(kd.hashAlgorithm) !== "SHA512") throw new Error("Algoritmo de proteção não suportado: " + ek.hashAlgorithm);
+    const pw = new Uint8Array(password.length * 2);
+    for (let i = 0; i < password.length; i++) { const c = password.charCodeAt(i); pw[2 * i] = c & 255; pw[2 * i + 1] = c >> 8; }
+    let h = H(cat(b64(ek.saltValue), pw));
+    const spin = parseInt(ek.spinCount, 10);
+    const buf68 = new Uint8Array(4 + h.length); const dv = new DataView(buf68.buffer);
+    for (let i = 0; i < spin; i++) { dv.setUint32(0, i, true); buf68.set(h, 4); h = H(buf68); }
+    const keyBytes = parseInt(ek.keyBits, 10) / 8, block = parseInt(ek.blockSize, 10);
+    const blk = new Uint8Array([0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0, 0xd6]);
+    const dk = fit(H(cat(h, blk)), keyBytes, 0x36);
+    const encKeyVal = b64(ek.encryptedKeyValue);
+    const iv0 = fit(b64(ek.saltValue), block, 0x36);
+    const secret = new aesjs.ModeOfOperation.cbc(dk, iv0).decrypt(encKeyVal).slice(0, parseInt(kd.keyBits, 10) / 8);
+    // checagem da senha
+    const vhi = b64(ek.encryptedVerifierHashInput), vhv = b64(ek.encryptedVerifierHashValue);
+    const k1 = fit(H(cat(h, new Uint8Array([0xfe, 0xa7, 0xd2, 0x76, 0x3b, 0x4b, 0x9e, 0x79]))), keyBytes, 0x36);
+    const k2 = fit(H(cat(h, new Uint8Array([0xd7, 0xaa, 0x0f, 0x6d, 0x30, 0x61, 0x34, 0x4e]))), keyBytes, 0x36);
+    const vin = new aesjs.ModeOfOperation.cbc(k1, iv0).decrypt(vhi).slice(0, 16);
+    const vh = new aesjs.ModeOfOperation.cbc(k2, iv0).decrypt(vhv).slice(0, 64);
+    const calc = H(vin);
+    for (let i = 0; i < 64; i++) if (calc[i] !== vh[i]) { const e = new Error("Senha da planilha incorreta."); e.code = "SENHA"; throw e; }
+    const size = Number(new DataView(pc.buffer, pc.byteOffset, 8).getBigUint64(0, true));
+    const data = pc.slice(8), out = new Uint8Array(data.length);
+    const kdSalt = b64(kd.saltValue);
+    for (let off = 0, seg = 0; off < data.length; off += 4096, seg++) {
+      const chunk = data.slice(off, Math.min(off + 4096, data.length));
+      const iv = fit(H(cat(kdSalt, u32(seg))), block, 0x36);
+      out.set(new aesjs.ModeOfOperation.cbc(secret, iv).decrypt(chunk), off);
+    }
+    return out.slice(0, size);
+  }
+  function needsPassword(buf) {
+    const u8 = toU8(buf);
+    if (!isCFB(u8)) return false;
+    try { const cfb = XLSX.CFB.read(u8, { type: "array" }); return !!XLSX.CFB.find(cfb, "EncryptionInfo"); } catch (e) { return false; }
+  }
+  function openWorkbook(buf, opts, password) {
+    let u8 = toU8(buf);
+    if (needsPassword(u8)) {
+      if (!password) { const e = new Error("A planilha tem senha."); e.code = "SENHA"; throw e; }
+      u8 = decryptAgile(u8, password);
+    }
+    return XLSX.read(u8, Object.assign({ type: "array" }, opts || {}));
+  }
+
+  // ---------------- leitura de células ----------------
+  const cell = (ws, r, c) => { const x = ws[XLSX.utils.encode_cell({ r: r - 1, c: c - 1 })]; return x ? x.v : undefined; };
+  const colN = (L) => XLSX.utils.decode_col(L) + 1;
+  function range(ws) { const r = XLSX.utils.decode_range(ws["!ref"] || "A1"); return { r1: r.s.r + 1, r2: r.e.r + 1, c1: r.s.c + 1, c2: r.e.c + 1 }; }
+  function findLabel(ws, test, opts) {
+    const g = range(ws), o = opts || {};
+    for (let r = o.fromRow || g.r1; r <= (o.toRow || g.r2); r++)
+      for (let c = o.col || g.c1; c <= (o.col || g.c2); c++) {
+        const v = cell(ws, r, c); if (typeof v === "string" && test(norm(v))) return { r, c };
+      }
+    return null;
+  }
+
+  // ---------------- 1) planilha de fechamento da loja ----------------
+  function readFechamentoMeta(buf, password) {
+    const wb = openWorkbook(buf, { bookSheets: true }, password);
+    const dias = wb.SheetNames.map((n) => { const m = norm(n).match(/^P&V DIA\s*(\d{1,2})$/); return m ? +m[1] : null; }).filter(Boolean);
+    return { abas: wb.SheetNames, dias };
+  }
+  function nomeArquivoInfo(nome) {
+    const n = norm(nome).replace(/[_\-.]/g, " ");
+    let mes = null, ano = null;
+    MESES.forEach((m, i) => { if (n.includes(m)) mes = i + 1; });
+    const a = n.match(/\b(20\d{2})\b/); if (a) ano = +a[1];
+    return { mes, ano };
+  }
+  function parseFechamento(buf, dia, password, nomeArquivo) {
+    const meta = readFechamentoMeta(buf, password);
+    const aba = meta.abas.find((n) => norm(n) === "P&V DIA " + dia);
+    if (!aba) throw new Error(`Não encontrei a aba "P&V DIA ${dia}" na planilha.`);
+    const sheets = [aba].concat(meta.abas.filter((n) => ["IFOOD", "99FOOD", "KEETA"].includes(norm(n))));
+    const wb = openWorkbook(buf, { sheets }, password);
+    const ws = wb.Sheets[aba];
+    const g = range(ws);
+
+    // produção e estoque por sabor (linhas 6 até a 1ª linha de cabeçalho seguinte)
+    const cL = colN("L");
+    const itens = [];
+    for (let r = 6; r <= g.r2; r++) {
+      const a = cell(ws, r, 1);
+      if (typeof a === "string" && /UTILIZADOS|ESTOQUE/.test(norm(a))) break;
+      const nome = cell(ws, r, cL);
+      if (typeof nome !== "string" || !nome.trim()) continue;
+      const v = (L) => num(cell(ws, r, colN(L)));
+      itens.push({
+        linha: r, sabor: nome.trim(), estoqueInicial: v("A"), producao: v("B"), total: v("E"),
+        degustar: v("F"), fidelidade: v("G"), perdas: v("H"), q99: v("I"), qKeeta: v("J"), qIfood: v("K"),
+        preco: v("O"), vendaLoja: v("P"), valorLoja: v("S"), sobra: v("T"),
+      });
+    }
+
+    // bloco financeiro (abaixo de "GASTOS E PAGAMENTOS DO DIA")
+    const anc = findLabel(ws, (s) => s.startsWith("GASTOS E PAGAMENTOS"), { col: 1 });
+    const from = anc ? anc.r : 150, cP = colN("P"), cS = colN("S");
+    const lab = (test) => { const f = findLabel(ws, test, { col: cP, fromRow: from }); return f ? num(cell(ws, f.r, cS)) : null; };
+    const k = (s) => s.replace(/[()+\-]/g, "").replace(/\s+/g, " ").trim();
+    const fin = {
+      vendaTotal: lab((s) => k(s).startsWith("VENDA TOTAL")),
+      vendaLoja: lab((s) => k(s).startsWith("VENDA DO DIA NA LOJA")),
+      caixaInicial: lab((s) => k(s).startsWith("CAIXA INICIAL")),
+      saidasDinheiro: lab((s) => k(s).startsWith("SAIDAS EM DINHEIRO")),
+      saidasBanco: lab((s) => k(s).startsWith("SAIDAS BANCO")),
+      entradasDinheiro: lab((s) => k(s).startsWith("ENTRADAS EM DINHEIRO")),
+      debito1: lab((s) => k(s).includes("CARTAO DEBITO 1")),
+      debito2: lab((s) => k(s).includes("CARTAO DEBITO 2")),
+      credito1: lab((s) => k(s).includes("CARTAO CREDITO 1")),
+      credito2: lab((s) => k(s).includes("CARTAO CREDITO 2")),
+      picpay: lab((s) => k(s).includes("VENDAS PICPAY")),
+      pix: lab((s) => k(s) === "VENDAS PIX"),
+      frete: lab((s) => k(s).includes("FRETE DELIVERY")),
+      saldoCaixa: lab((s) => k(s).startsWith("SALDO DE CAIXA")),
+      deposito: lab((s) => k(s).includes("DEPOSITO BANCO")),
+      caixaSeguinte: lab((s) => k(s).startsWith("CAIXA P/ DIA SEGUINTE") || k(s).startsWith("CAIXA P DIA SEGUINTE")),
+      ifoodLiquido: lab((s) => k(s) === "VENDA IFOOD"),
+      liq99: lab((s) => k(s) === "VENDA 99FOOD"),
+      keetaLiquido: lab((s) => k(s) === "VENDA KEETA"),
+      sobraCaixa: lab((s) => k(s).startsWith("SOBRA DE CAIXA")),
+      faltaCaixa: lab((s) => k(s).startsWith("FALTA DE CAIXA")),
+    };
+    const fz = (x) => x || 0;
+    fin.debito = r2(fz(fin.debito1) + fz(fin.debito2));
+    fin.credito = r2(fz(fin.credito1) + fz(fin.credito2));
+
+    // delivery bruto (abas IFOOD / 99FOOD / KEETA: "TOTAL VENDIDO NO DIA" na coluna do dia)
+    function brutoDelivery(nomeAba) {
+      const nm = wb.SheetNames.find((n) => norm(n) === nomeAba); if (!nm) return null;
+      const w = wb.Sheets[nm];
+      const hdr = findLabel(w, (s) => s === "SABOR", { col: 1 }); if (!hdr) return null;
+      const tot = findLabel(w, (s) => s.startsWith("TOTAL VENDIDO NO DIA"), { col: 1 }); if (!tot) return null;
+      const gg = range(w);
+      for (let c = 2; c <= gg.c2; c++) if (num(cell(w, hdr.r, c)) === dia && typeof cell(w, hdr.r, c) !== "string") return r2(num(cell(w, tot.r, c)));
+      return null;
+    }
+    const sumQ = (f) => itens.reduce((t, i) => t + i[f], 0);
+    const delivery = {
+      ifood: { bruto: brutoDelivery("IFOOD"), liquido: fin.ifoodLiquido, itens: sumQ("qIfood") },
+      "99food": { bruto: brutoDelivery("99FOOD"), liquido: fin.liq99, itens: sumQ("q99") },
+      keeta: { bruto: brutoDelivery("KEETA"), liquido: fin.keetaLiquido, itens: sumQ("qKeeta") },
+    };
+
+    // data
+    const fi = nomeArquivoInfo(nomeArquivo || "");
+    let mes = fi.mes; const s3 = norm(cell(ws, 3, colN("S"))); MESES.forEach((m, i) => { if (s3 === m) mes = mes || i + 1; });
+    const ano = fi.ano;
+    const dataISO = mes && ano ? `${ano}-${pad2(mes)}-${pad2(dia)}` : null;
+    const diario = (() => { const f = findLabel(ws, (s) => s.startsWith("DIARIO DE BORDO"), { col: 1 }); return f ? String(cell(ws, f.r, colN("L")) || "") : ""; })();
+    return { aba, dia, mes, ano, dataISO, itens, fin, delivery, diario, abasDias: meta.dias };
+  }
+
+  // ---------------- 2) maquininha (Sicredi — Relatório Simplificado de Vendas, CSV) ----------------
+  function decodeText(buf) {
+    const u8 = toU8(buf);
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(u8); }
+    catch (e) { return new TextDecoder("windows-1252").decode(u8); }
+  }
+  function splitCSV(line, sep) {
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+      else if (ch === sep && !q) { out.push(cur); cur = ""; } else cur += ch;
+    }
+    out.push(cur); return out.map((s) => s.trim());
+  }
+  function rowsFromAny(buf, nome) {
+    const u8 = toU8(buf);
+    if (/\.csv$|\.txt$/i.test(nome || "") || !(u8[0] === 0x50 && u8[1] === 0x4B) && !isCFB(u8)) {
+      const txt = decodeText(u8).replace(/^﻿/, "");
+      const lines = txt.split(/\r?\n/).filter((l) => l.trim());
+      const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
+      return lines.map((l) => splitCSV(l, sep));
+    }
+    const wb = openWorkbook(u8, {});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+  }
+  function headerIndex(rows, mustHave) {
+    for (let i = 0; i < Math.min(rows.length, 60); i++) {
+      const h = (rows[i] || []).map(norm);
+      if (mustHave.every((m) => h.some((x) => x.includes(m)))) return i;
+    }
+    return -1;
+  }
+  const colIdx = (hdr, ...names) => { const h = hdr.map(norm); for (const n of names) { const i = h.findIndex((x) => x === n); if (i >= 0) return i; } for (const n of names) { const i = h.findIndex((x) => x.includes(n)); if (i >= 0) return i; } return -1; };
+
+  function parseCartoes(buf, nome) {
+    const rows = rowsFromAny(buf, nome);
+    const hi = headerIndex(rows, ["DATA DA VENDA", "VALOR BRUTO"]);
+    if (hi < 0) throw new Error("Não reconheci o relatório da maquininha (esperava colunas 'Data da venda' e 'Valor bruto').");
+    const h = rows[hi];
+    const I = {
+      data: colIdx(h, "DATA DA VENDA"), hora: colIdx(h, "HORA DA VENDA"), aut: colIdx(h, "COD. DE AUTORIZACAO", "AUTORIZACAO"),
+      estab: colIdx(h, "NUMERO DO ESTABELECIMENTO"), modal: colIdx(h, "MODALIDADE"), prod: colIdx(h, "PRODUTO"),
+      band: colIdx(h, "BANDEIRA"), bruto: colIdx(h, "VALOR BRUTO"), canc: colIdx(h, "VALOR CANCELADO"), status: colIdx(h, "STATUS"),
+      term: colIdx(h, "NUMERO DO TERMINAL"), comp: colIdx(h, "COMPROVANTE DA VENDA"),
+    };
+    const vendas = [], excluidas = [];
+    for (const r of rows.slice(hi + 1)) {
+      if (!r || r[I.bruto] == null || r[I.bruto] === "") continue;
+      const v = {
+        data: parseDataBR(r[I.data]), hora: String(r[I.hora] || "").trim(), autorizacao: String(r[I.aut] || "").trim(),
+        estabelecimento: String(r[I.estab] || "").trim(), modalidade: String(r[I.modal] || "").trim(),
+        produto: norm(r[I.prod]), bandeira: String(r[I.band] || "").trim(), valor: num(r[I.bruto]),
+        cancelado: I.canc >= 0 ? num(r[I.canc]) : 0, status: norm(r[I.status]), terminal: String(r[I.term] || "").trim(),
+      };
+      v.tipo = v.produto.includes("PIX") ? "pix" : v.produto.includes("VOUCHER") ? "voucher" : v.produto.includes("DEBITO") ? "debito" : v.produto.includes("CREDITO") ? "credito" : "outro";
+      v.liquidoVenda = r2(v.valor - v.cancelado);
+      if (v.status && !v.status.startsWith("AUTORIZAD")) excluidas.push(v); else vendas.push(v);
+    }
+    const soma = (t) => r2(vendas.filter((v) => v.tipo === t).reduce((s, v) => s + v.liquidoVenda, 0));
+    const porTerminal = {};
+    vendas.forEach((v) => { const t = porTerminal[v.terminal] = porTerminal[v.terminal] || { qtd: 0, valor: 0 }; t.qtd++; t.valor = r2(t.valor + v.liquidoVenda); });
+    const datas = [...new Set(vendas.map((v) => v.data))];
+    const estabs = [...new Set(vendas.map((v) => v.estabelecimento))];
+    return { vendas, excluidas, debito: soma("debito"), credito: soma("credito"), voucher: soma("voucher"), pix: soma("pix"), outro: soma("outro"), porTerminal, datas, estabelecimentos: estabs, ultimaHora: vendas.map((v) => v.hora).sort().pop() || "" };
+  }
+
+  // ---------------- 3) extrato PIX (Sicredi — Movimentações PIX) ----------------
+  const PLATAFORMAS = /IFOOD|99 ?FOOD|KEETA|DIDI|RAPPI|AIQFOME|UBER/;
+  function parsePix(buf, nome, cfg) {
+    const rows = rowsFromAny(buf, nome);
+    const hi = headerIndex(rows, ["NATUREZA DA TRANSACAO", "VALOR"]);
+    if (hi < 0) throw new Error("Não reconheci o extrato PIX (esperava a coluna 'Natureza da transação').");
+    let associado = "", ini = null, fim = null;
+    rows.slice(0, hi).forEach((r) => {
+      const a = norm(r && r[0]);
+      if (a.startsWith("ASSOCIADO")) associado = String(r[1] || "").trim();
+      if (a.startsWith("DATA INICIO")) ini = parseDataBR(r[1]);
+      if (a.startsWith("DATA FIM")) fim = parseDataBR(r[1]);
+    });
+    const h = rows[hi];
+    const I = { nat: colIdx(h, "NATUREZA DA TRANSACAO"), tipo: colIdx(h, "TIPO DA TRANSACAO"), nomeC: colIdx(h, "NOME"), data: colIdx(h, "DATA"), hora: colIdx(h, "HORA"), valor: colIdx(h, "VALOR"), id: colIdx(h, "ID"), inic: colIdx(h, "TIPO DE INICIACAO"), inst: colIdx(h, "INSTITUICAO"), desc: colIdx(h, "DESCRICAO"), chave: colIdx(h, "CHAVE"), conc: colIdx(h, "ID CONCILIADOR") };
+    const proprios = (cfg && cfg.nomesProprios || []).map(norm).filter(Boolean);
+    const movs = [];
+    rows.slice(hi + 1).forEach((r, idx) => {
+      if (!r || r[I.valor] == null || r[I.valor] === "") return;
+      const m = {
+        idx, natureza: norm(r[I.nat]), tipoTransacao: String(r[I.tipo] || ""), nome: String(r[I.nomeC] || "").trim(),
+        data: parseDataBR(r[I.data]), hora: String(r[I.hora] || ""), valor: num(r[I.valor]), id: String(r[I.id] || ""),
+        iniciacao: String(r[I.inic] || ""), instituicao: String(r[I.inst] || ""), descricao: String(r[I.desc] || ""),
+        conciliador: I.conc >= 0 && r[I.conc] ? String(r[I.conc]).trim() : "",
+      };
+      const nn = norm(m.nome), dd = norm(m.descricao);
+      if (m.natureza.startsWith("DEB")) m.classe = "saida";
+      else if (PLATAFORMAS.test(nn) || /PAYOUT|IFOOD/.test(dd)) m.classe = "repasse";
+      else if (m.conciliador) m.classe = "maquininha";
+      else if (proprios.some((p) => nn.includes(p))) m.classe = "transferencia";
+      else m.classe = "venda_chave";
+      movs.push(m);
+    });
+    return { associado, dataInicio: ini, dataFim: fim, movs };
+  }
+  function resumoPix(pix) {
+    const s = (c) => r2(pix.movs.filter((m) => m.classe === c).reduce((t, m) => t + m.valor, 0));
+    const n = (c) => pix.movs.filter((m) => m.classe === c).length;
+    return { maquininha: s("maquininha"), venda_chave: s("venda_chave"), repasse: s("repasse"), transferencia: s("transferencia"), saida: s("saida"), outros: s("outros"),
+      qtd: { maquininha: n("maquininha"), venda_chave: n("venda_chave"), repasse: n("repasse"), transferencia: n("transferencia"), saida: n("saida"), outros: n("outros") },
+      vendas: r2(s("maquininha") + s("venda_chave")) };
+  }
+
+  // ---------------- 4) iFood — relatório de pedidos ----------------
+  function parseIfood(buf, nome) {
+    const rows = rowsFromAny(buf, nome);
+    const hi = headerIndex(rows, ["STATUS FINAL DO PEDIDO"]);
+    if (hi < 0) throw new Error("Não reconheci o relatório do iFood (esperava a coluna 'Status final do pedido').");
+    const h = rows[hi];
+    const I = { loja: colIdx(h, "NOME DA LOJA"), lojaId: colIdx(h, "ID DA LOJA"), data: colIdx(h, "DATA E HORA DO PEDIDO"), id: colIdx(h, "ID CURTO DO PEDIDO"), status: colIdx(h, "STATUS FINAL DO PEDIDO"),
+      itens: colIdx(h, "VALOR DOS ITENS"), total: colIdx(h, "TOTAL PAGO PELO CLIENTE"), entrega: colIdx(h, "TAXA DE ENTREGA PAGA PELO CLIENTE"), incIfood: colIdx(h, "INCENTIVO PROMOCIONAL DO IFOOD"), incLoja: colIdx(h, "INCENTIVO PROMOCIONAL DA LOJA"), incRede: colIdx(h, "INCENTIVO PROMOCIONAL DA REDE"), pag: colIdx(h, "FORMA DE PAGAMENTO") };
+    const pedidos = rows.slice(hi + 1).filter((r) => r && r[I.status]).map((r) => ({
+      loja: String(r[I.loja] || ""), lojaId: String(r[I.lojaId] || ""), data: parseDataBR(r[I.data]), hora: (String(r[I.data] || "").match(/\d{2}:\d{2}/) || [""])[0],
+      id: String(r[I.id] || ""), status: norm(r[I.status]), itens: num(r[I.itens]), total: num(r[I.total]), entrega: num(r[I.entrega]),
+      incLoja: num(r[I.incLoja]), incIfood: num(r[I.incIfood]), incRede: I.incRede >= 0 ? num(r[I.incRede]) : 0, pagamento: String(r[I.pag] || ""),
+    }));
+    const ok = pedidos.filter((p) => p.status.startsWith("CONCLU"));
+    const sum = (f) => r2(ok.reduce((t, p) => t + p[f], 0));
+    return { pedidos, concluidos: ok.length, cancelados: pedidos.filter((p) => p.status.startsWith("CANCEL")),
+      itens: sum("itens"), total: sum("total"), incLoja: sum("incLoja"), incIfood: sum("incIfood"), incRede: sum("incRede"),
+      datas: [...new Set(pedidos.map((p) => p.data))], lojas: [...new Set(pedidos.map((p) => p.loja + "|" + p.lojaId))] };
+  }
+
+  // ---------------- 5) 99Food (formato ainda não validado — leitura flexível) ----------------
+  function parseGenericoDelivery(buf, nome) {
+    const rows = rowsFromAny(buf, nome);
+    let hi = -1, best = 0;
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const hh = (rows[i] || []).map(norm); const sc = hh.filter((x) => /PEDIDO|VALOR|STATUS|DATA|PRECO|TOTAL/.test(x)).length;
+      if (sc > best) { best = sc; hi = i; }
+    }
+    if (hi < 0 || best < 2) throw new Error("Não reconheci as colunas do relatório. Digite o valor manualmente.");
+    const h = rows[hi].map(norm);
+    const pri = ["VALOR DOS ITENS", "VALOR BRUTO", "SUBTOTAL", "VALOR DO PEDIDO", "PRECO DOS ITENS", "VALOR DOS PRODUTOS", "TOTAL DOS ITENS", "VALOR TOTAL", "VALOR"];
+    let vi = -1, vNome = "";
+    for (const p of pri) { const i = h.findIndex((x) => x.includes(p)); if (i >= 0) { vi = i; vNome = rows[hi][i]; break; } }
+    const si = h.findIndex((x) => x.includes("STATUS"));
+    if (vi < 0) throw new Error("Não achei uma coluna de valor. Digite o valor manualmente.");
+    let total = 0, n = 0, canc = 0;
+    rows.slice(hi + 1).forEach((r) => {
+      if (!r || r[vi] == null || r[vi] === "") return;
+      const st = si >= 0 ? norm(r[si]) : "";
+      if (/CANCEL|RECUS|REJEIT/.test(st)) { canc++; return; }
+      total += num(r[vi]); n++;
+    });
+    return { valor: r2(total), pedidos: n, cancelados: canc, colunaUsada: String(vNome), colunaStatus: si >= 0 ? String(rows[hi][si]) : "(sem coluna de status)" };
+  }
+
+  // ---------------- 6) produção informada (WhatsApp ou formulário) ----------------
+  const STOP = new Set(["DE", "DA", "DO", "COM", "E", "C", "NO", "NA", "BOLO", "BOLOS"]);
+  const toks = (s) => norm(s).replace(/[^A-Z0-9 ]/g, " ").split(" ").filter((t) => t && !STOP.has(t));
+  function similar(a, b) {
+    const A = toks(a), B = toks(b); if (!A.length || !B.length) return 0;
+    const sb = new Set(B); let hit = 0;
+    A.forEach((t) => { if (sb.has(t) || B.some((x) => x.length > 3 && t.length > 3 && (x.startsWith(t) || t.startsWith(x)))) hit++; });
+    return (2 * hit) / (A.length + B.length);
+  }
+  function matchSabor(nome, sabores) {
+    let best = null, sc = 0;
+    sabores.forEach((s) => { const v = similar(nome, s); if (v > sc || (v === sc && best && s.length < best.length)) { sc = v; best = s; } });
+    return sc >= 0.6 ? { sabor: best, score: sc } : null;
+  }
+  function parseProducaoTexto(texto, sabores) {
+    const linhas = String(texto || "").split(/\r?\n/).map((l) => l.replace(/^\[.*?\]\s*[^:]*:\s*/, "").replace(/[*_~•\-–]+\s*/g, " ").trim()).filter(Boolean);
+    const itens = {}, naoReconhecidas = [];
+    linhas.forEach((l) => {
+      let q = null, nome = null, m;
+      if ((m = l.match(/^(\d{1,3})\s*(?:x|un\.?|und\.?|unid\.?)?\s+(.+)$/i))) { q = +m[1]; nome = m[2]; }
+      else if ((m = l.match(/^(.+?)\s*[:=]?\s*(\d{1,3})\s*(?:un\.?|und\.?|unid\.?|x)?$/i))) { nome = m[1]; q = +m[2]; }
+      if (q == null || !nome || !/[A-Za-zÀ-ú]/.test(nome)) { if (/\d/.test(l)) naoReconhecidas.push(l); return; }
+      const mt = matchSabor(nome, sabores);
+      if (!mt) { naoReconhecidas.push(l); return; }
+      itens[mt.sabor] = (itens[mt.sabor] || 0) + q;
+    });
+    return { itens, naoReconhecidas };
+  }
+
+  // ---------------- 7) conferência ----------------
+  function conferir(ent, cfg) {
+    const tol = cfg && cfg.tolerancia != null ? +cfg.tolerancia : 20;
+    const F = ent.fechamento, out = { linhas: [], alertas: [], caixa: null, producao: null, estoque: [], tol };
+    const st = (dif, temOficial) => !temOficial ? "pend" : Math.abs(dif) <= tol ? "ok" : "div";
+    const add = (grupo, rotulo, lancado, oficial, detalhe, extra) => {
+      const tem = oficial != null && lancado != null; const dif = tem ? r2(lancado - oficial) : null;
+      out.linhas.push(Object.assign({ grupo, rotulo, lancado, oficial, dif, status: st(dif, tem), detalhe: detalhe || "" }, extra || {}));
+    };
+    if (!F) { out.alertas.push({ tipo: "erro", txt: "Planilha de fechamento não enviada." }); return out; }
+    const fin = F.fin, C = ent.cartoes, P = ent.pix ? resumoPix(ent.pix) : null;
+
+    // conferência de datas e loja
+    const d = F.dataISO;
+    const chk = (nome, datas) => { if (!d || !datas || !datas.length) return; const outras = [...new Set(datas.filter((x) => x && x !== d))]; if (outras.length) out.alertas.push({ tipo: "erro", txt: `${nome}: o arquivo é de ${outras.map((x) => x.split("-").reverse().join("/")).join(", ")}, mas o fechamento conferido é de ${d.split("-").reverse().join("/")}. Os valores abaixo não são comparáveis.` }); };
+    if (C) chk("Maquininha", C.datas);
+    if (ent.pix) chk("Extrato PIX", [ent.pix.dataInicio, ent.pix.dataFim].filter(Boolean));
+    if (ent.ifood) chk("iFood", ent.ifood.datas);
+    const L = cfg && cfg.loja || {};
+    if (C && L.estabelecimento && C.estabelecimentos.some((e) => e !== L.estabelecimento)) out.alertas.push({ tipo: "erro", txt: `Maquininha: o nº de estabelecimento ${C.estabelecimentos.join(", ")} não é o cadastrado para esta loja (${L.estabelecimento}).` });
+    if (ent.ifood && L.ifoodId && ent.ifood.lojas.some((x) => x.split("|")[1] !== L.ifoodId)) out.alertas.push({ tipo: "erro", txt: `iFood: o relatório é da loja ${ent.ifood.lojas.map((x) => x.split("|")[0]).join(", ")}, não da loja cadastrada (ID ${L.ifoodId}).` });
+    if (ent.pix && L.titularPix && norm(ent.pix.associado) !== norm(L.titularPix)) out.alertas.push({ tipo: "erro", txt: `Extrato PIX: a conta é de "${ent.pix.associado}", diferente da cadastrada para a loja ("${L.titularPix}").` });
+
+    // cartões
+    if (C) {
+      add("Cartões", "Débito (Débito 1 + Débito 2)", fin.debito, C.debito, "Inclui débito internacional.");
+      add("Cartões", "Crédito (Crédito 1 + Crédito 2)", fin.credito, C.credito, "");
+      if (C.voucher) out.alertas.push({ tipo: "info", txt: `A maquininha tem ${brl(C.voucher)} em voucher (VR/VA). A planilha não tem linha de voucher; confira se a loja lançou junto com débito ou crédito.` });
+      add("Cartões", "Total cartões (débito + crédito + voucher)", r2(fin.debito + fin.credito), r2(C.debito + C.credito + C.voucher), "Comparação do total, para o caso de a loja ter trocado débito × crédito.");
+      if (C.excluidas.length) out.alertas.push({ tipo: "info", txt: `${C.excluidas.length} transação(ões) da maquininha não autorizadas/canceladas foram desconsideradas.` });
+    } else add("Cartões", "Débito + Crédito", r2(fin.debito + fin.credito), null, "Relatório da maquininha não enviado.");
+
+    // PIX
+    if (P) {
+      add("PIX", "PIX de vendas (QR na maquininha + chave/CNPJ)", fin.pix, P.vendas, `QR maquininha: ${brl(P.maquininha)} (${P.qtd.maquininha}) · Chave: ${brl(P.venda_chave)} (${P.qtd.venda_chave}). Repasses de plataformas, transferências e saídas ficam fora.`);
+      if (C && C.pix) {
+        const qrBanco = P.maquininha, qrMaq = C.pix;
+        if (Math.abs(qrBanco - qrMaq) > 0.009) {
+          const codsMaq = new Set(C.vendas.filter((v) => v.tipo === "pix").map((v) => v.autorizacao));
+          const semBanco = C.vendas.filter((v) => v.tipo === "pix" && !ent.pix.movs.some((m) => m.conciliador === v.autorizacao));
+          const semMaq = ent.pix.movs.filter((m) => m.classe === "maquininha" && !codsMaq.has(m.conciliador));
+          out.alertas.push({ tipo: "aviso", txt: `PIX da maquininha (${brl(qrMaq)}) ≠ PIX QR no banco (${brl(qrBanco)}). Sem crédito no banco: ${semBanco.length}; no banco sem venda na máquina: ${semMaq.length}.` });
+        }
+      }
+    } else add("PIX", "PIX de vendas", fin.pix, null, "Extrato PIX não enviado.");
+    if (fin.picpay) out.alertas.push({ tipo: "info", txt: `PicPay lançado: ${brl(fin.picpay)} — sem arquivo para conferir.` });
+
+    // delivery
+    const dl = F.delivery;
+    add("Delivery", "iFood — valor dos itens", dl.ifood.bruto, ent.ifood ? ent.ifood.itens : null,
+      ent.ifood ? `${ent.ifood.concluidos} pedidos concluídos, ${ent.ifood.cancelados.length} cancelado(s) fora da conta. Planilha: ${dl.ifood.itens} itens × preço da tabela iFood.` : "Relatório do iFood não enviado.");
+    add("Delivery", "99Food — valor dos itens", dl["99food"].bruto, ent.n99 ? ent.n99.valor : null,
+      ent.n99 ? (ent.n99.manual ? "Valor digitado manualmente." : `${ent.n99.pedidos} pedidos; coluna usada: "${ent.n99.colunaUsada}".`) : "Relatório da 99Food não enviado.");
+    if (dl.keeta.bruto) add("Delivery", "Keeta — valor dos itens", dl.keeta.bruto, ent.keeta ? ent.keeta.valor : null, ent.keeta ? "" : "Sem arquivo da Keeta.");
+
+    // caixa (dinheiro)
+    const z = (x) => x || 0;
+    const eletrDecl = r2(z(fin.debito) + z(fin.credito) + z(fin.picpay) + z(fin.pix));
+    const dinheiroVendas = r2(z(fin.vendaLoja) + z(fin.frete) - eletrDecl);
+    const cx = { caixaInicial: fin.caixaInicial, vendaLoja: fin.vendaLoja, frete: fin.frete, entradas: fin.entradasDinheiro, saidas: fin.saidasDinheiro, eletronicoDeclarado: eletrDecl,
+      dinheiroVendas, saldo: fin.saldoCaixa, deposito: fin.deposito, caixaSeguinte: fin.caixaSeguinte, sobra: fin.sobraCaixa, falta: fin.faltaCaixa };
+    const conf = r2(z(fin.caixaInicial) + z(fin.vendaLoja) + z(fin.entradasDinheiro) + z(fin.frete) - z(fin.saidasDinheiro) - eletrDecl);
+    cx.saldoRecalculado = conf;
+    if (fin.saldoCaixa != null && Math.abs(conf - fin.saldoCaixa) > 0.05) out.alertas.push({ tipo: "aviso", txt: `O saldo de caixa da planilha (${brl(fin.saldoCaixa)}) não bate com o cálculo (${brl(conf)}). Fórmula alterada?` });
+    if (dinheiroVendas < -0.01) out.alertas.push({ tipo: "erro", txt: `Cartão + PIX lançados (${brl(eletrDecl)}) são maiores que a venda da loja + frete (${brl(r2(z(fin.vendaLoja) + z(fin.frete)))}). Venda em dinheiro ficaria negativa.` });
+    if (C && P) {
+      const eletrReal = r2(C.debito + C.credito + C.voucher + P.vendas + z(fin.picpay));
+      cx.eletronicoReal = eletrReal;
+      cx.impactoCaixa = r2(eletrDecl - eletrReal);
+      // positivo => a loja declarou mais cartão/PIX do que entrou => deveria haver esse valor a mais em dinheiro
+    }
+    const difDecl = r2(z(fin.sobraCaixa) - z(fin.faltaCaixa));
+    cx.difDeclarada = difDecl;
+    out.caixa = cx;
+    out.linhas.push({ grupo: "Caixa", rotulo: "Sobra/falta declarada na planilha", lancado: difDecl, oficial: 0, dif: difDecl, status: Math.abs(difDecl) <= tol ? (difDecl ? "info" : "ok") : "div", detalhe: "Valor lançado em 'Sobra de caixa' (e 'Falta de caixa', se existir)." });
+    if (cx.impactoCaixa != null) out.linhas.push({ grupo: "Caixa", rotulo: "Diferença de caixa pela conferência", lancado: cx.eletronicoDeclarado, oficial: cx.eletronicoReal, dif: cx.impactoCaixa,
+      status: Math.abs(cx.impactoCaixa) <= tol ? "ok" : "div",
+      detalhe: cx.impactoCaixa > 0 ? `Foi lançado ${brl(cx.impactoCaixa)} a mais em cartão/PIX do que entrou. Se a venda da loja está certa, esse valor deveria estar em dinheiro no caixa.` : cx.impactoCaixa < 0 ? `Entrou ${brl((-cx.impactoCaixa))} a mais em cartão/PIX do que foi lançado: venda possivelmente lançada como dinheiro, ou venda não registrada na planilha.` : "" });
+
+    // estoque fecha? (estoque inicial + produção − saídas − vendas = sobra)
+    F.itens.forEach((i) => {
+      const esperado = i.estoqueInicial + i.producao - i.degustar - i.fidelidade - i.perdas - i.q99 - i.qKeeta - i.qIfood - i.vendaLoja;
+      if (Math.abs(esperado - i.sobra) > 0.001) out.estoque.push({ sabor: i.sabor, esperado, sobra: i.sobra, dif: i.sobra - esperado });
+    });
+    if (out.estoque.length) out.alertas.push({ tipo: "aviso", txt: `${out.estoque.length} sabor(es) com estoque que não fecha (inicial + produção − saídas ≠ sobra).` });
+
+    // produção
+    if (ent.producao) {
+      const inf = ent.producao.itens || {}, linhas = [];
+      const nomes = new Set(F.itens.filter((i) => i.producao || inf[i.sabor]).map((i) => i.sabor));
+      Object.keys(inf).forEach((s) => nomes.add(s));
+      nomes.forEach((s) => { const i = F.itens.find((x) => x.sabor === s); const pl = i ? i.producao : 0, pi = inf[s] || 0; linhas.push({ sabor: s, planilha: pl, informado: pi, dif: pl - pi }); });
+      linhas.sort((a, b) => Math.abs(b.dif) - Math.abs(a.dif) || a.sabor.localeCompare(b.sabor));
+      const tp = F.itens.reduce((t, i) => t + i.producao, 0), ti = Object.values(inf).reduce((t, v) => t + v, 0);
+      out.producao = { linhas, totalPlanilha: tp, totalInformado: ti, divergentes: linhas.filter((l) => l.dif !== 0).length, naoReconhecidas: ent.producao.naoReconhecidas || [] };
+      out.linhas.push({ grupo: "Produção", rotulo: "Produção total (unidades)", lancado: tp, oficial: ti, dif: tp - ti, status: out.producao.divergentes ? "div" : "ok", unidade: "un", detalhe: out.producao.divergentes ? `${out.producao.divergentes} sabor(es) com quantidade diferente.` : "Todos os sabores batem." });
+    } else out.linhas.push({ grupo: "Produção", rotulo: "Produção total (unidades)", lancado: F.itens.reduce((t, i) => t + i.producao, 0), oficial: null, dif: null, status: "pend", unidade: "un", detalhe: "Produção informada não enviada." });
+
+    const c = { ok: 0, div: 0, pend: 0, info: 0 }; out.linhas.forEach((l) => c[l.status]++);
+    out.contagem = c;
+    out.statusGeral = out.alertas.some((a) => a.tipo === "erro") || c.div ? "div" : c.pend ? "pend" : "ok";
+    return out;
+  }
+
+  root.Conf = { brl, norm, num, r2, decryptAgile, needsPassword, openWorkbook, readFechamentoMeta, parseFechamento, parseCartoes, parsePix, resumoPix, parseIfood, parseGenericoDelivery, parseProducaoTexto, matchSabor, conferir, nomeArquivoInfo, dataBR };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+/* ===== Configuração Firebase =====
+   Preencha com a mesma configuração do CheckPro para ativar login e gravação no Firestore.
+   Vazio = modo de teste (dados só neste navegador, sem restrição de acesso). */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDhg2N6WNinuFxd9yjNWCZm0D2DigI3bm8",
+  authDomain: "casadebolos-cmv.firebaseapp.com",
+  projectId: "casadebolos-cmv",
+  storageBucket: "casadebolos-cmv.firebasestorage.app",
+  messagingSenderId: "402231328969",
+  appId: "1:402231328969:web:6273dc7f8e309aaefb8d18"
+};
+const AUTH_DOMINIO = "@casadebolos.app"; /* usado só se digitar o usuário sem @ */
+
+const LOJAS_PADRAO = [
+  { id: "meier", nome: "Méier" }, { id: "tijuca", nome: "Tijuca" },
+  { id: "botafogo", nome: "Botafogo", estabelecimento: "45491347", ifoodId: "1812354", titularPix: "FAMILIA FONSECA BOLOS CASEIROS LTDA" },
+  { id: "copacabana", nome: "Copacabana" }, { id: "ilha", nome: "Ilha do Governador" }];
+const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const brl = Conf.brl, esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sfx = (n) => n == null ? "—" : brl(n);
+const LS = { get(k, d) { try { const v = localStorage.getItem("confcx_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("confcx_" + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ===== armazenamento: Firestore ou local ===== */
+let fb = null, usuario = null;
+const Store = {
+  async cfg() {
+    if (fb) { const d = await fb.db.collection("conferencia_config").doc("geral").get(); return d.exists ? d.data() : null; }
+    return LS.get("cfg", null);
+  },
+  async salvarCfg(c) { if (fb) return fb.db.collection("conferencia_config").doc("geral").set(c); LS.set("cfg", c); },
+  async salvarConf(doc) {
+    const id = doc.loja + "_" + doc.data;
+    if (fb) return fb.db.collection("conferencias").doc(id).set(doc);
+    const all = LS.get("hist", {}); all[id] = doc; LS.set("hist", all);
+  },
+  async listar(loja, mes) {
+    let arr;
+    if (fb) { let q = fb.db.collection("conferencias"); if (loja) q = q.where("loja", "==", loja); const s = await q.get(); arr = s.docs.map((d) => d.data()); }
+    else arr = Object.values(LS.get("hist", {}));
+    return arr.filter((d) => (!loja || d.loja === loja) && (!mes || d.data.startsWith(mes))).sort((a, b) => b.data.localeCompare(a.data) || a.loja.localeCompare(b.loja));
+  },
+};
+function loadScript(src) { return new Promise((ok, err) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => err(new Error("não consegui carregar o Firebase (" + src.split("/").pop() + "). Verifique a internet.")); document.head.appendChild(s); }); }
+
+let CFG = null;
+async function iniciar() {
+  if (FIREBASE_CONFIG) {
+    $("#modo").textContent = "Firebase";
+    await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+    await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");
+    await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const auth = firebase.auth(), db = firebase.firestore();
+    auth.onAuthStateChanged(async (u) => {
+      if (!u) { $("#login").classList.remove("hide"); $("#app").classList.add("hide"); return; }
+      const adm = await db.collection("conferencia_admins").doc(u.uid).get().catch(() => null);
+      if (!adm || !adm.exists) { $("#lgMsg").innerHTML = "Este usuário não está liberado para a conferência.<br>Código do usuário (UID), para cadastrar em <b>conferencia_admins</b>: <b>" + esc(u.uid) + "</b>"; await auth.signOut(); return; }
+      fb = { auth, db }; usuario = u.email; $("#usuario").textContent = u.email; $("#btnSair").classList.remove("hide");
+      $("#login").classList.add("hide"); await abrirApp();
+    });
+    $("#btnEntrar").onclick = () => auth.signInWithEmailAndPassword((() => { const u = $("#lgEmail").value.trim().toLowerCase(); return u.includes("@") ? u : u + AUTH_DOMINIO; })(), $("#lgSenha").value).catch((e) => { $("#lgMsg").textContent = /invalid|wrong|not-found/.test(e.code || "") ? "Usuário ou senha incorretos." : "Não foi possível entrar: " + e.message; });
+    $("#lgSenha").onkeydown = (e) => { if (e.key === "Enter") $("#btnEntrar").click(); };
+    $("#btnSair").onclick = () => auth.signOut();
+  } else {
+    $("#modo").textContent = "Modo de teste — dados só neste navegador";
+    usuario = "teste"; await abrirApp();
+  }
+}
+async function abrirApp() {
+  $("#app").classList.remove("hide");
+  CFG = (await Store.cfg()) || { tolerancia: 20, nomesProprios: ["BOLOS CASEIROS", "CASA DE BOLOS", "COPACAKE"], lojas: LOJAS_PADRAO };
+  LOJAS_PADRAO.forEach((p) => { if (!CFG.lojas.find((l) => l.id === p.id)) CFG.lojas.push(p); });
+  $("#selLoja").innerHTML = CFG.lojas.map((l) => `<option value="${l.id}">${esc(l.nome)}</option>`).join("");
+  $("#hLoja").innerHTML = '<option value="">Todas</option>' + CFG.lojas.map((l) => `<option value="${l.id}">${esc(l.nome)}</option>`).join("");
+  $("#selLoja").value = LS.get("ultimaLoja", "botafogo");
+  const d = new Date(); d.setDate(d.getDate() - 1); $("#selData").value = d.toISOString().slice(0, 10);
+  $("#hMes").value = "";
+  renderCfg();
+}
+
+/* ===== navegação ===== */
+$$("nav button").forEach((b) => b.onclick = () => {
+  $$("nav button").forEach((x) => x.classList.toggle("on", x === b));
+  ["Conferir", "Historico", "Lojas"].forEach((t) => $("#tab" + t).classList.toggle("hide", t !== b.dataset.t));
+  if (b.dataset.t === "Historico") carregarHist();
+});
+$$(".tabs2 button").forEach((b) => b.onclick = () => {
+  $$(".tabs2 button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#pm-wpp").classList.toggle("hide", b.dataset.pm !== "wpp"); $("#pm-form").classList.toggle("hide", b.dataset.pm !== "form");
+  modoProd = b.dataset.pm;
+});
+let modoProd = "wpp";
+
+/* ===== arquivos ===== */
+const ARQ = {}; const DADOS = {};
+const busy = (on, t) => { $("#busy").textContent = t || "Processando…"; $("#busy").classList.toggle("hide", !on); };
+const tick = () => new Promise((r) => setTimeout(r, 30));
+function slot(k, ok, txt) { const el = $("#sl-" + k); el.classList.toggle("ok", ok === true); el.classList.toggle("err", ok === false); $(".s", el).innerHTML = txt; }
+const dia = () => +$("#selData").value.slice(8, 10);
+const lojaAtual = () => CFG.lojas.find((l) => l.id === $("#selLoja").value);
+
+$$('input[type=file]').forEach((inp) => inp.onchange = async () => {
+  const f = inp.files[0]; if (!f) return;
+  ARQ[inp.dataset.k] = { nome: f.name, buf: new Uint8Array(await f.arrayBuffer()) };
+  await processar(inp.dataset.k);
+});
+$("#selData").onchange = () => { if (ARQ.fech) processar("fech"); };
+$("#selLoja").onchange = () => LS.set("ultimaLoja", $("#selLoja").value);
+$("#n99manual").oninput = () => { const v = Conf.num($("#n99manual").value); if ($("#n99manual").value.trim()) { DADOS.n99 = { valor: v, manual: true }; slot("n99", true, "Valor manual: " + brl(v)); } else if (!ARQ.n99) { delete DADOS.n99; slot("n99", null, "Relatório do portal 99Food, ou digite o valor dos itens"); } habilitar(); };
+
+async function processar(k) {
+  const a = ARQ[k]; busy(true, k === "fech" ? "Lendo a planilha de fechamento… (pode levar alguns segundos)" : "Lendo arquivo…"); await tick();
+  try {
+    if (k === "fech") {
+      let senha = ""; try { senha = sessionStorage.getItem("confcx_senha") || LS.get("senha", ""); } catch (e) {}
+      if (!$("#selData").value) throw new Error("Escolha a data primeiro.");
+      let F;
+      try { F = Conf.parseFechamento(a.buf, dia(), senha, a.nome); }
+      catch (e) {
+        if (e.code !== "SENHA") throw e;
+        $("#fechSenhaRow").classList.remove("hide"); $("#fechSenha").focus();
+        throw new Error(senha ? "Senha incorreta. Digite a senha da planilha abaixo." : "Esta planilha tem senha. Digite a senha abaixo e clique em Abrir.");
+      }
+      $("#fechSenhaRow").classList.add("hide");
+      DADOS.fech = F;
+      const dataSel = $("#selData").value, avisoData = F.dataISO && F.dataISO !== dataSel ? ` <span class="pill p-div">mês/ano do arquivo ≠ data escolhida</span>` : "";
+      slot("fech", true, `${esc(a.nome)}<br>Aba <b style="display:inline">${esc(F.aba)}</b> · venda total ${brl(F.fin.vendaTotal || 0)}${avisoData}`);
+      montarFormProducao();
+    } else if (k === "cart") {
+      const C = DADOS.cart = Conf.parseCartoes(a.buf, a.nome);
+      slot("cart", true, `${C.vendas.length} vendas · ${C.datas.map(fmtD).join(", ")} · última ${C.ultimaHora}<br>Déb ${brl(C.debito)} · Créd ${brl(C.credito)} · PIX ${brl(C.pix)}`);
+    } else if (k === "pix") {
+      const P = DADOS.pix = Conf.parsePix(a.buf, a.nome, CFG); const R = Conf.resumoPix(P);
+      slot("pix", true, `${esc(P.associado)} · ${fmtD(P.dataInicio)}<br>Vendas ${brl(R.vendas)} · repasses ${brl(R.repasse)}`);
+    } else if (k === "ifood") {
+      const I = DADOS.ifood = Conf.parseIfood(a.buf, a.nome);
+      slot("ifood", true, `${esc(I.lojas.map((x) => x.split("|")[0]).join(", "))} · ${I.datas.map(fmtD).join(", ")}<br>${I.concluidos} pedidos · itens ${brl(I.itens)}`);
+    } else if (k === "n99") {
+      const N = DADOS.n99 = Conf.parseGenericoDelivery(a.buf, a.nome);
+      slot("n99", true, `${N.pedidos} pedidos · ${brl(N.valor)}<br>Coluna usada: "${esc(N.colunaUsada)}" — confira se é o valor dos itens.`);
+    }
+  } catch (e) { console.error(e); delete DADOS[k]; slot(k, false, esc(e.message)); }
+  busy(false); habilitar();
+}
+$("#btnFechSenha").onclick = () => { try { sessionStorage.setItem("confcx_senha", $("#fechSenha").value); } catch (e) {} $("#fechSenha").value = ""; if (ARQ.fech) processar("fech"); };
+$("#fechSenha").onkeydown = (e) => { if (e.key === "Enter") $("#btnFechSenha").click(); };
+const fmtD = (iso) => iso ? iso.split("-").reverse().join("/") : "?";
+function habilitar() { $("#btnConferir").disabled = !DADOS.fech; $("#msgConf").textContent = DADOS.fech ? "" : "Envie ao menos a planilha de fechamento."; }
+
+function montarFormProducao() {
+  const F = DADOS.fech; if (!F) return;
+  const prev = lerFormProducao();
+  $("#prodGrid").innerHTML = F.itens.map((i) => `<label data-s="${esc(Conf.norm(i.sabor))}"><span>${esc(i.sabor)}</span><input type="number" min="0" step="1" data-sabor="${esc(i.sabor)}" value="${prev[i.sabor] != null ? prev[i.sabor] : ""}"></label>`).join("");
+}
+$("#prodBusca").oninput = () => { const q = Conf.norm($("#prodBusca").value); $$("#prodGrid label").forEach((l) => l.classList.toggle("hide", q && !l.dataset.s.includes(q))); };
+function lerFormProducao() { const o = {}; $$("#prodGrid input").forEach((i) => { if (i.value !== "") o[i.dataset.sabor] = +i.value; }); return o; }
+$("#txtWpp").oninput = () => {
+  if (!DADOS.fech) { $("#wppInfo").textContent = "Envie a planilha de fechamento para reconhecer os sabores."; return; }
+  const p = Conf.parseProducaoTexto($("#txtWpp").value, DADOS.fech.itens.map((i) => i.sabor));
+  const n = Object.keys(p.itens).length, tot = Object.values(p.itens).reduce((a, b) => a + b, 0);
+  $("#wppInfo").innerHTML = `${n} sabores reconhecidos (${tot} un.)` + (p.naoReconhecidas.length ? ` · <b style="color:var(--div)">não reconhecidas:</b> ${p.naoReconhecidas.map(esc).join(" | ")}` : "");
+};
+function producaoInformada() {
+  if (!DADOS.fech) return null;
+  if (modoProd === "form") { const o = lerFormProducao(); return Object.keys(o).length ? { itens: o, naoReconhecidas: [], origem: "formulário" } : null; }
+  const t = $("#txtWpp").value.trim(); if (!t) return null;
+  return Object.assign(Conf.parseProducaoTexto(t, DADOS.fech.itens.map((i) => i.sabor)), { origem: "WhatsApp" });
+}
+
+/* ===== conferência ===== */
+let ULTIMO = null;
+$("#btnConferir").onclick = () => rodar();
+function rodar() {
+  const loja = lojaAtual();
+  const ent = { fechamento: DADOS.fech, cartoes: DADOS.cart, pix: DADOS.pix, ifood: DADOS.ifood, n99: DADOS.n99, producao: producaoInformada() };
+  const r = Conf.conferir(ent, { tolerancia: CFG.tolerancia, loja });
+  const sel = $("#selData").value;
+  if (DADOS.fech.dataISO && DADOS.fech.dataISO !== sel) r.alertas.unshift({ tipo: "erro", txt: `A planilha enviada é de ${fmtD(DADOS.fech.dataISO)}, mas a data escolhida é ${fmtD(sel)}.` });
+  // identificadores ainda não cadastrados
+  const novos = {};
+  if (DADOS.cart && !loja.estabelecimento && DADOS.cart.estabelecimentos.length === 1) novos.estabelecimento = DADOS.cart.estabelecimentos[0];
+  if (DADOS.ifood && !loja.ifoodId && DADOS.ifood.lojas.length === 1) novos.ifoodId = DADOS.ifood.lojas[0].split("|")[1];
+  if (DADOS.pix && !loja.titularPix && DADOS.pix.associado) novos.titularPix = DADOS.pix.associado;
+  ULTIMO = { loja: loja.id, lojaNome: loja.nome, data: sel, r, ent, novos };
+  renderResultado(ULTIMO, true);
+  $("#resultado").scrollIntoView({ behavior: "smooth" });
+}
+const STX = { ok: "OK", div: "Divergente", pend: "Pendente", info: "Atenção" };
+function pill(s) { return `<span class="pill p-${s}">${STX[s]}</span>`; }
+function difFmt(l) { if (l.dif == null) return "—"; if (l.unidade === "un") return (l.dif > 0 ? "+" : "") + l.dif + " un"; return (l.dif > 0 ? "+" : "") + brl(l.dif); }
+function valFmt(v, l) { return v == null ? "—" : l.unidade === "un" ? v + " un" : brl(v); }
+
+function renderResultado(U, ativo) {
+  const r = U.r, ent = U.ent || {};
+  const geral = { ok: "Tudo confere", div: "Há divergências", pend: "Conferência incompleta" }[r.statusGeral];
+  let h = `<div class="card"><div class="big"><div><div class="det">${esc(U.lojaNome)} · ${fmtD(U.data)}</div><div class="st">${geral}</div></div>${pill(r.statusGeral === "ok" ? "ok" : r.statusGeral)}<span class="sp" style="flex:1"></span>
+    <div class="kpis"><div class="kpi"><div class="v" style="color:var(--ok)">${r.contagem.ok}</div><div class="l">conferem</div></div><div class="kpi"><div class="v" style="color:var(--div)">${r.contagem.div}</div><div class="l">divergentes</div></div><div class="kpi"><div class="v" style="color:var(--pend)">${r.contagem.pend}</div><div class="l">pendentes</div></div></div></div>
+    <p class="det">Tolerância: ${brl(r.tol)} por item. "Lançado" = planilha da loja; "Oficial" = arquivo da maquininha, banco ou plataforma. Diferença positiva = a loja lançou mais do que o oficial.</p>`;
+  r.alertas.forEach((a) => h += `<div class="al ${a.tipo}">${esc(a.txt)}</div>`);
+  if (ativo && U.novos && Object.keys(U.novos).length) h += `<div class="al info noprint">Esta loja ainda não tem identificadores cadastrados. Encontrei nos arquivos: ${Object.entries(U.novos).map(([k, v]) => `<b>${esc(v)}</b>`).join(", ")}. <button class="sm" id="btnAprender">Cadastrar para ${esc(U.lojaNome)}</button></div>`;
+  h += `<div class="scroll"><table><thead><tr><th>Item</th><th class="n">Lançado</th><th class="n">Oficial</th><th class="n">Diferença</th><th>Situação</th></tr></thead><tbody>`;
+  let g = "";
+  r.linhas.forEach((l) => { if (l.grupo !== g) { g = l.grupo; h += `<tr><td colspan="5" style="background:#faf8f5;font-weight:600">${esc(g)}</td></tr>`; }
+    h += `<tr class="${l.status}"><td>${esc(l.rotulo)}${l.detalhe ? `<div class="det">${esc(l.detalhe)}</div>` : ""}</td><td class="n">${valFmt(l.lancado, l)}</td><td class="n">${valFmt(l.oficial, l)}</td><td class="n"><b>${difFmt(l)}</b></td><td>${pill(l.status)}</td></tr>`; });
+  h += `</tbody></table></div>`;
+  if (ativo) h += `<div class="row noprint" style="margin-top:14px"><button class="pri" id="btnSalvar">Salvar conferência</button>${window.self === window.top ? '<button id="btnImprimir">Imprimir / PDF</button>' : ""}<span class="det" id="msgSalvar"></span></div>`;
+  h += `</div>`;
+
+  // caixa
+  const c = r.caixa;
+  if (c) {
+    h += `<div class="card"><h2>Caixa (dinheiro)</h2><div class="scroll"><table><tbody>
+      <tr><td>Caixa inicial</td><td class="n">${sfx(c.caixaInicial)}</td></tr>
+      <tr><td>(+) Venda da loja (produtos × preço)</td><td class="n">${sfx(c.vendaLoja)}</td></tr>
+      <tr><td>(+) Frete delivery</td><td class="n">${sfx(c.frete)}</td></tr>
+      <tr><td>(−) Cartão + PIX + PicPay lançados</td><td class="n">${sfx(c.eletronicoDeclarado)}</td></tr>
+      <tr><td><b>= Venda em dinheiro implícita</b></td><td class="n"><b>${sfx(c.dinheiroVendas)}</b></td></tr>
+      <tr><td>(+) Entradas em dinheiro (inclui sobra)</td><td class="n">${sfx(c.entradas)}</td></tr>
+      <tr><td>(−) Saídas em dinheiro</td><td class="n">${sfx(c.saidas)}</td></tr>
+      <tr><td>= Saldo de caixa do dia</td><td class="n">${sfx(c.saldo)}</td></tr>
+      <tr><td>(−) Depósito no banco</td><td class="n">${sfx(c.deposito)}</td></tr>
+      <tr><td>= Caixa para o dia seguinte</td><td class="n">${sfx(c.caixaSeguinte)}</td></tr>
+      ${c.eletronicoReal != null ? `<tr><td>Cartão + PIX que realmente entraram (+ PicPay lançado)</td><td class="n">${sfx(c.eletronicoReal)}</td></tr>
+      <tr class="${Math.abs(c.impactoCaixa) > r.tol ? "div" : ""}"><td><b>Diferença de caixa pela conferência</b><div class="det">Positivo: a loja lançou mais cartão/PIX do que entrou → esse valor deveria estar em dinheiro. Negativo: entrou mais cartão/PIX do que o lançado.</div></td><td class="n"><b>${(c.impactoCaixa > 0 ? "+" : "") + brl(c.impactoCaixa)}</b></td></tr>` : ""}
+      </tbody></table></div>
+      <p class="det">A planilha não registra o dinheiro contado. A sobra/falta vem do campo "Sobra de caixa". O depósito de ${sfx(c.deposito)} pode ser conferido no extrato da conta.</p></div>`;
+  }
+  // cartões por terminal
+  if (ent.cartoes) {
+    const C = ent.cartoes;
+    h += `<div class="card"><h2>Maquininha — por terminal</h2><p class="det">A planilha tem Débito 1/2 e Crédito 1/2. Se cada linha corresponde a uma máquina, compare aqui.</p><div class="scroll"><table><thead><tr><th>Terminal</th><th class="n">Vendas</th><th class="n">Débito</th><th class="n">Crédito</th><th class="n">Voucher</th><th class="n">PIX QR</th><th class="n">Total</th></tr></thead><tbody>`;
+    Object.keys(C.porTerminal).sort().forEach((t) => { const v = C.vendas.filter((x) => x.terminal === t), s = (tp) => v.filter((x) => x.tipo === tp).reduce((a, x) => a + x.liquidoVenda, 0);
+      h += `<tr><td>${esc(t)}</td><td class="n">${v.length}</td><td class="n">${brl(s("debito"))}</td><td class="n">${brl(s("credito"))}</td><td class="n">${brl(s("voucher"))}</td><td class="n">${brl(s("pix"))}</td><td class="n"><b>${brl(C.porTerminal[t].valor)}</b></td></tr>`; });
+    h += `</tbody></table></div></div>`;
+  }
+  // PIX
+  if (ent.pix) {
+    const CL = { venda_chave: "Venda (chave)", maquininha: "Venda (QR maquininha)", repasse: "Repasse de plataforma", transferencia: "Transferência própria", saida: "Saída", outros: "Não é venda" };
+    h += `<div class="card"><h2>Extrato PIX — classificação</h2><p class="det">${ativo ? "Se alguma linha estiver na categoria errada, troque e a conferência é refeita." : ""}</p><div class="scroll"><table><thead><tr><th>Hora</th><th>Nome</th><th>Iniciação</th><th class="n">Valor</th><th>Categoria</th></tr></thead><tbody>`;
+    ent.pix.movs.forEach((m, i) => { h += `<tr><td>${esc(m.hora)}</td><td>${esc(m.nome)}${m.descricao ? `<div class="det">${esc(m.descricao)}</div>` : ""}</td><td class="det">${esc(m.iniciacao)}</td><td class="n">${m.natureza.startsWith("DEB") ? "−" : ""}${brl(m.valor)}</td><td>${ativo ? `<select data-mov="${i}">${Object.entries(CL).map(([k, v]) => `<option value="${k}"${k === m.classe ? " selected" : ""}>${v}</option>`).join("")}</select>` : CL[m.classe]}</td></tr>`; });
+    h += `</tbody></table></div></div>`;
+  }
+  // iFood cancelados
+  if (ent.ifood && ent.ifood.cancelados.length) h += `<div class="card"><h2>iFood — pedidos cancelados (fora da conta)</h2><table><tbody>${ent.ifood.cancelados.map((p) => `<tr><td>#${esc(p.id)} · ${esc(p.hora)}</td><td class="n">${brl(p.itens)}</td></tr>`).join("")}</tbody></table></div>`;
+  // produção
+  if (r.producao) {
+    h += `<div class="card"><h2>Produção: planilha × informada</h2><p class="det">Planilha: ${r.producao.totalPlanilha} un · Informada: ${r.producao.totalInformado} un.</p>`;
+    if (r.producao.naoReconhecidas.length) h += `<div class="al aviso">Linhas da mensagem não reconhecidas: ${r.producao.naoReconhecidas.map(esc).join(" | ")}</div>`;
+    h += `<div class="scroll"><table><thead><tr><th>Sabor</th><th class="n">Planilha</th><th class="n">Informada</th><th class="n">Diferença</th></tr></thead><tbody>${r.producao.linhas.map((l) => `<tr class="${l.dif ? "div" : ""}"><td>${esc(l.sabor)}</td><td class="n">${l.planilha}</td><td class="n">${l.informado}</td><td class="n"><b>${l.dif ? (l.dif > 0 ? "+" : "") + l.dif : "0"}</b></td></tr>`).join("")}</tbody></table></div></div>`;
+  }
+  if (r.estoque && r.estoque.length) h += `<div class="card"><h2>Estoque que não fecha</h2><p class="det">Estoque inicial + produção − degustação − fidelidade − perdas − delivery − venda na loja deveria ser igual à sobra.</p><table><thead><tr><th>Sabor</th><th class="n">Sobra calculada</th><th class="n">Sobra lançada</th><th class="n">Diferença</th></tr></thead><tbody>${r.estoque.map((e) => `<tr class="div"><td>${esc(e.sabor)}</td><td class="n">${e.esperado}</td><td class="n">${e.sobra}</td><td class="n"><b>${e.dif > 0 ? "+" : ""}${e.dif}</b></td></tr>`).join("")}</tbody></table></div>`;
+  if (DADOS.fech && ativo && DADOS.fech.diario) h += `<div class="card"><h2>Diário de bordo da loja</h2><p>${esc(DADOS.fech.diario)}</p></div>`;
+
+  const alvo = ativo ? $("#resultado") : $("#histDet"); alvo.innerHTML = h;
+  if (!ativo) return;
+  $$("select[data-mov]").forEach((s) => s.onchange = () => { DADOS.pix.movs[+s.dataset.mov].classe = s.value; rodar(); });
+  if ($("#btnImprimir")) $("#btnImprimir").onclick = () => window.print();
+  const ap = $("#btnAprender"); if (ap) ap.onclick = async () => { Object.assign(lojaAtual(), U.novos); await Store.salvarCfg(CFG); renderCfg(); rodar(); };
+  $("#btnSalvar").onclick = async () => {
+    const doc = { loja: U.loja, lojaNome: U.lojaNome, data: U.data, status: r.statusGeral, por: usuario, em: new Date().toISOString(),
+      resumo: Object.fromEntries(r.linhas.filter((l) => l.dif != null).map((l) => [l.grupo + "|" + l.rotulo, l.dif])),
+      r: JSON.parse(JSON.stringify(r)),
+      ent: { cartoes: ent.cartoes ? { porTerminal: ent.cartoes.porTerminal, vendas: ent.cartoes.vendas.filter((v) => v.tipo === "pix") } : null,
+        pix: ent.pix ? { associado: ent.pix.associado, movs: ent.pix.movs } : null, ifood: ent.ifood ? { cancelados: ent.ifood.cancelados } : null },
+      arquivos: Object.fromEntries(Object.entries(ARQ).map(([k, v]) => [k, v.nome])) };
+    try { await Store.salvarConf(doc); $("#msgSalvar").textContent = "Salvo às " + new Date().toLocaleTimeString("pt-BR").slice(0, 5) + "."; }
+    catch (e) { $("#msgSalvar").textContent = "Erro ao salvar: " + e.message; }
+  };
+}
+
+/* ===== histórico ===== */
+$("#btnHist").onclick = carregarHist;
+async function carregarHist() {
+  const arr = await Store.listar($("#hLoja").value, $("#hMes").value);
+  const d = (doc, pre) => { const k = Object.keys(doc.resumo || {}).filter((x) => x.startsWith(pre)); if (!k.length) return "—"; const v = k.map((x) => doc.resumo[x]); const m = v.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0); return `<span style="color:${Math.abs(m) > (doc.r.tol || 20) ? "var(--div)" : "inherit"}">${pre === "Produção" ? m + " un" : brl(m)}</span>`; };
+  $("#tbHist tbody").innerHTML = arr.length ? arr.map((doc, i) => `<tr><td>${fmtD(doc.data)}</td><td>${esc(doc.lojaNome)}</td><td>${pill(doc.status)}</td><td class="n">${d(doc, "Cartões|Total")}</td><td class="n">${d(doc, "PIX")}</td><td class="n">${d(doc, "Delivery|iFood")}</td><td class="n">${d(doc, "Caixa|Diferença")}</td><td class="n">${d(doc, "Produção")}</td><td class="det">${esc(doc.por)}</td><td><button class="sm" data-h="${i}">Ver</button></td></tr>`).join("") : `<tr><td colspan="10" class="muted">Nenhuma conferência salva neste filtro.</td></tr>`;
+  $$("[data-h]").forEach((b) => b.onclick = () => { const doc = arr[+b.dataset.h]; renderResultado({ loja: doc.loja, lojaNome: doc.lojaNome, data: doc.data, r: doc.r, ent: doc.ent }, false); $("#histDet").scrollIntoView({ behavior: "smooth" }); });
+}
+
+/* ===== ajustes ===== */
+function renderCfg() {
+  $("#cfgTol").value = CFG.tolerancia; $("#cfgProprios").value = (CFG.nomesProprios || []).join(", ");
+  $("#tbLojas tbody").innerHTML = CFG.lojas.map((l, i) => `<tr><td>${esc(l.nome)}</td><td><input data-i="${i}" data-f="estabelecimento" value="${esc(l.estabelecimento || "")}"></td><td><input data-i="${i}" data-f="ifoodId" value="${esc(l.ifoodId || "")}"></td><td><input data-i="${i}" data-f="titularPix" value="${esc(l.titularPix || "")}" style="min-width:260px"></td></tr>`).join("");
+}
+$("#btnSalvarCfg").onclick = async () => {
+  CFG.tolerancia = Conf.num($("#cfgTol").value) || 0;
+  CFG.nomesProprios = $("#cfgProprios").value.split(",").map((s) => s.trim()).filter(Boolean);
+  $$("#tbLojas input").forEach((i) => { CFG.lojas[+i.dataset.i][i.dataset.f] = i.value.trim(); });
+  try { await Store.salvarCfg(CFG); $("#cfgMsg").textContent = "Ajustes salvos."; } catch (e) { $("#cfgMsg").textContent = "Erro: " + e.message; }
+};
+$("#btnSenha").onclick = () => { LS.set("senha", $("#cfgSenha").value); $("#cfgSenha").value = ""; $("#senhaMsg").textContent = "Senha guardada neste aparelho."; };
+$("#btnSenhaLimpa").onclick = () => { LS.set("senha", ""); try { sessionStorage.removeItem("confcx_senha"); } catch (e) {} $("#senhaMsg").textContent = "Senha apagada deste aparelho."; };
+
+iniciar().catch((e) => { document.body.insertAdjacentHTML("beforeend", `<div class="al erro" style="margin:20px">Erro ao iniciar: ${esc(e.message)}</div>`); });
+</script>
+</body>
+</html>
