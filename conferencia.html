@@ -84,7 +84,7 @@ tr.div td{background:#fffafa}
   </div>
 </div>
 <div id="app" class="hide">
-<nav><button data-t="Conferir" class="on">Conferir</button><button data-t="Historico">Histórico</button><button data-t="Lojas">Lojas e ajustes</button></nav>
+<nav><button data-t="Conferir" class="on">Conferir</button><button data-t="Historico">Histórico</button><button data-t="Relatorio">Relatório de divergências</button><button data-t="Lojas">Lojas e ajustes</button></nav>
 <main>
 <section id="tabConferir">
   <div class="card inputs">
@@ -114,10 +114,27 @@ tr.div td{background:#fffafa}
   <div class="card"><div class="scroll"><table id="tbHist"><thead><tr><th>Data</th><th>Loja</th><th>Situação</th><th class="n">Cartões</th><th class="n">PIX</th><th class="n">iFood</th><th class="n">Caixa</th><th class="n">Produção</th><th>Por</th><th></th></tr></thead><tbody></tbody></table></div></div>
   <div id="histDet"></div>
 </section>
+<section id="tabRelatorio" class="hide">
+  <div class="card noprint">
+    <div class="row">
+      <label class="f">Loja<select id="rLoja"><option value="">Todas as lojas</option></select></label>
+      <label class="f">De<input type="date" id="rDe"></label>
+      <label class="f">Até<input type="date" id="rAte"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px;padding-bottom:9px"><input type="checkbox" id="rSoDiv" checked> Só dias com divergência</label>
+      <button class="pri" id="btnRel">Gerar relatório</button>
+      <button id="btnRelCsv">Baixar planilha (Excel)</button>
+      <button id="btnRelPrint">Imprimir / PDF</button>
+    </div>
+    <p class="det" style="margin-top:8px">Usa as conferências salvas. Diferença positiva = a loja lançou mais do que o oficial (maquininha, banco ou plataforma). Em vermelho: acima da tolerância.</p>
+  </div>
+  <div id="relOut"></div>
+  <div id="relDet"></div>
+</section>
 <section id="tabLojas" class="hide">
   <div class="card"><h2>Regras gerais</h2>
     <div class="row">
       <label class="f">Tolerância por item (R$)<input id="cfgTol" type="number" step="0.01" style="width:120px"></label>
+      <label class="f" style="flex:1;min-width:260px">Produtos fora da checagem de validade de 2 dias (parte do nome, separados por vírgula)<input id="cfgSemVal" placeholder="ex.: POTE, TORTA"></label>
       <label class="f" style="flex:1;min-width:260px">Nomes que são transferências entre as próprias empresas (separados por vírgula)<input id="cfgProprios"></label>
     </div>
   </div>
@@ -608,6 +625,21 @@ tr.div td{background:#fffafa}
       const esperado = i.estoqueInicial + i.producao - i.degustar - i.fidelidade - i.perdas - i.q99 - i.qKeeta - i.qIfood - i.vendaLoja;
       if (Math.abs(esperado - i.sobra) > 0.001) out.estoque.push({ sabor: i.sabor, esperado, sobra: i.sobra, dif: i.sobra - esperado });
     });
+    // validade: o estoque inicial (bolos de dias anteriores) precisa sair no dia.
+    // consumo do dia = estoque inicial + produção − sobra. Se consumo < estoque inicial,
+    // sobrou bolo antigo (vendido primeiro o mais velho) => passa de 2 dias.
+    out.validade = [];
+    const semVal = ((cfg && cfg.semValidade) || []).map(norm).filter(Boolean);
+    F.itens.forEach((i) => {
+      if (!(i.estoqueInicial > 0)) return;
+      if (semVal.some((x) => norm(i.sabor).includes(x))) return;
+      const consumo = i.estoqueInicial + i.producao - i.sobra;
+      if (consumo < i.estoqueInicial) out.validade.push({ sabor: i.sabor, estoqueInicial: i.estoqueInicial, producao: i.producao, sobra: i.sobra, consumo, foraValidade: i.estoqueInicial - consumo });
+    });
+    out.validade.sort((a, b) => b.foraValidade - a.foraValidade);
+    const totVal = out.validade.reduce((t, v) => t + v.foraValidade, 0);
+    out.linhas.push({ grupo: "Estoque", rotulo: "Bolos fora da validade (mais de 2 dias)", lancado: totVal, oficial: 0, dif: totVal, unidade: "un", status: totVal ? "div" : "ok",
+      detalhe: totVal ? `${out.validade.length} sabor(es) terminaram o dia com bolo que veio do estoque inicial: ${out.validade.slice(0, 4).map((v) => v.sabor + " (" + v.foraValidade + ")").join(", ")}${out.validade.length > 4 ? "…" : ""}.` : "Todo o estoque inicial saiu no dia." });
     if (out.estoque.length) out.alertas.push({ tipo: "aviso", txt: `${out.estoque.length} sabor(es) com estoque que não fecha (inicial + produção − saídas ≠ sobra).` });
 
     // produção
@@ -715,8 +747,9 @@ async function abrirApp() {
 /* ===== navegação ===== */
 $$("nav button").forEach((b) => b.onclick = () => {
   $$("nav button").forEach((x) => x.classList.toggle("on", x === b));
-  ["Conferir", "Historico", "Lojas"].forEach((t) => $("#tab" + t).classList.toggle("hide", t !== b.dataset.t));
+  ["Conferir", "Historico", "Relatorio", "Lojas"].forEach((t) => $("#tab" + t).classList.toggle("hide", t !== b.dataset.t));
   if (b.dataset.t === "Historico") carregarHist();
+  if (b.dataset.t === "Relatorio" && !REL) gerarRel();
 });
 $$(".tabs2 button").forEach((b) => b.onclick = () => {
   $$(".tabs2 button").forEach((x) => x.classList.toggle("on", x === b));
@@ -807,7 +840,7 @@ $("#btnConferir").onclick = () => rodar();
 function rodar() {
   const loja = lojaAtual();
   const ent = { fechamento: DADOS.fech, cartoes: DADOS.cart, pix: DADOS.pix, ifood: DADOS.ifood, n99: DADOS.n99, producao: producaoInformada() };
-  const r = Conf.conferir(ent, { tolerancia: CFG.tolerancia, loja });
+  const r = Conf.conferir(ent, { tolerancia: CFG.tolerancia, loja, semValidade: CFG.semValidade || [] });
   const sel = $("#selData").value;
   if (DADOS.fech.dataISO && DADOS.fech.dataISO !== sel) r.alertas.unshift({ tipo: "erro", txt: `A planilha enviada é de ${fmtD(DADOS.fech.dataISO)}, mas a data escolhida é ${fmtD(sel)}.` });
   // identificadores ainda não cadastrados
@@ -824,7 +857,7 @@ function pill(s) { return `<span class="pill p-${s}">${STX[s]}</span>`; }
 function difFmt(l) { if (l.dif == null) return "—"; if (l.unidade === "un") return (l.dif > 0 ? "+" : "") + l.dif + " un"; return (l.dif > 0 ? "+" : "") + brl(l.dif); }
 function valFmt(v, l) { return v == null ? "—" : l.unidade === "un" ? v + " un" : brl(v); }
 
-function renderResultado(U, ativo) {
+function renderResultado(U, ativo, destino) {
   const r = U.r, ent = U.ent || {};
   const geral = { ok: "Tudo confere", div: "Há divergências", pend: "Conferência incompleta" }[r.statusGeral];
   let h = `<div class="card"><div class="big"><div><div class="det">${esc(U.lojaNome)} · ${fmtD(U.data)}</div><div class="st">${geral}</div></div>${pill(r.statusGeral === "ok" ? "ok" : r.statusGeral)}<span class="sp" style="flex:1"></span>
@@ -882,10 +915,11 @@ function renderResultado(U, ativo) {
     if (r.producao.naoReconhecidas.length) h += `<div class="al aviso">Linhas da mensagem não reconhecidas: ${r.producao.naoReconhecidas.map(esc).join(" | ")}</div>`;
     h += `<div class="scroll"><table><thead><tr><th>Sabor</th><th class="n">Planilha</th><th class="n">Informada</th><th class="n">Diferença</th></tr></thead><tbody>${r.producao.linhas.map((l) => `<tr class="${l.dif ? "div" : ""}"><td>${esc(l.sabor)}</td><td class="n">${l.planilha}</td><td class="n">${l.informado}</td><td class="n"><b>${l.dif ? (l.dif > 0 ? "+" : "") + l.dif : "0"}</b></td></tr>`).join("")}</tbody></table></div></div>`;
   }
+  if (r.validade && r.validade.length) h += `<div class="card"><h2>Validade: bolos com mais de 2 dias</h2><p class="det">Consumo do dia = estoque inicial + produção − sobra. Quando o consumo é menor que o estoque inicial, parte do bolo que já estava na loja sobrou de novo e passa de 2 dias, impróprio para venda.</p><div class="scroll"><table><thead><tr><th>Sabor</th><th class="n">Estoque inicial</th><th class="n">Produção</th><th class="n">Sobra</th><th class="n">Consumo</th><th class="n">Fora da validade</th></tr></thead><tbody>${r.validade.map((v) => `<tr class="div"><td>${esc(v.sabor)}</td><td class="n">${v.estoqueInicial}</td><td class="n">${v.producao}</td><td class="n">${v.sobra}</td><td class="n">${v.consumo}</td><td class="n"><b>${v.foraValidade} un</b></td></tr>`).join("")}</tbody></table></div></div>`;
   if (r.estoque && r.estoque.length) h += `<div class="card"><h2>Estoque que não fecha</h2><p class="det">Estoque inicial + produção − degustação − fidelidade − perdas − delivery − venda na loja deveria ser igual à sobra.</p><table><thead><tr><th>Sabor</th><th class="n">Sobra calculada</th><th class="n">Sobra lançada</th><th class="n">Diferença</th></tr></thead><tbody>${r.estoque.map((e) => `<tr class="div"><td>${esc(e.sabor)}</td><td class="n">${e.esperado}</td><td class="n">${e.sobra}</td><td class="n"><b>${e.dif > 0 ? "+" : ""}${e.dif}</b></td></tr>`).join("")}</tbody></table></div>`;
   if (DADOS.fech && ativo && DADOS.fech.diario) h += `<div class="card"><h2>Diário de bordo da loja</h2><p>${esc(DADOS.fech.diario)}</p></div>`;
 
-  const alvo = ativo ? $("#resultado") : $("#histDet"); alvo.innerHTML = h;
+  const alvo = ativo ? $("#resultado") : $(destino || "#histDet"); alvo.innerHTML = h;
   if (!ativo) return;
   $$("select[data-mov]").forEach((s) => s.onchange = () => { DADOS.pix.movs[+s.dataset.mov].classe = s.value; rodar(); });
   if ($("#btnImprimir")) $("#btnImprimir").onclick = () => window.print();
@@ -911,13 +945,104 @@ async function carregarHist() {
   $$("[data-h]").forEach((b) => b.onclick = () => { const doc = arr[+b.dataset.h]; renderResultado({ loja: doc.loja, lojaNome: doc.lojaNome, data: doc.data, r: doc.r, ent: doc.ent }, false); $("#histDet").scrollIntoView({ behavior: "smooth" }); });
 }
 
+/* ===== relatório de divergências ===== */
+const IND = [
+  { k: "deb", nome: "Débito", g: "Cartões", r: "Débito" },
+  { k: "cred", nome: "Crédito", g: "Cartões", r: "Crédito" },
+  { k: "pix", nome: "PIX", g: "PIX", r: "PIX" },
+  { k: "ifood", nome: "iFood", g: "Delivery", r: "iFood" },
+  { k: "n99", nome: "99Food", g: "Delivery", r: "99Food" },
+  { k: "caixa", nome: "Caixa", g: "Caixa", r: "Diferença de caixa" },
+  { k: "prod", nome: "Produção", g: "Produção", r: "Produção", un: true },
+  { k: "val", nome: "Validade", g: "Estoque", r: "Bolos fora da validade", un: true },
+];
+let REL = null;
+function linhaInd(doc, ind) { return ((doc.r && doc.r.linhas) || []).find((l) => l.grupo === ind.g && l.rotulo.startsWith(ind.r)) || null; }
+function fmtDif(v, un) { if (v == null) return "—"; if (un) return (v > 0 ? "+" : "") + v + " un"; return (v > 0 ? "+" : "") + brl(v); }
+function periodoPadrao() {
+  const h = new Date(), ini = new Date(h.getFullYear(), h.getMonth(), 1);
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (!$("#rDe").value) $("#rDe").value = iso(ini); if (!$("#rAte").value) $("#rAte").value = iso(h);
+}
+$("#btnRel").onclick = gerarRel;
+$("#rSoDiv").onchange = () => REL && desenharRel();
+async function gerarRel() {
+  if (!$("#rLoja").options.length || $("#rLoja").options.length === 1) $("#rLoja").innerHTML = '<option value="">Todas as lojas</option>' + CFG.lojas.map((l) => `<option value="${l.id}">${esc(l.nome)}</option>`).join("");
+  periodoPadrao();
+  $("#relOut").innerHTML = '<div class="card det">Carregando…</div>';
+  try {
+    const de = $("#rDe").value, ate = $("#rAte").value;
+    const docs = (await Store.listar($("#rLoja").value, "")).filter((d) => (!de || d.data >= de) && (!ate || d.data <= ate));
+    REL = { docs, de, ate, loja: $("#rLoja").value };
+    desenharRel();
+  } catch (e) { $("#relOut").innerHTML = `<div class="al erro">Não foi possível carregar: ${esc(e.message)}</div>`; }
+}
+function desenharRel() {
+  const { docs, de, ate } = REL, so = $("#rSoDiv").checked;
+  if (!docs.length) { $("#relOut").innerHTML = `<div class="card"><p class="muted">Nenhuma conferência salva entre ${fmtD(de)} e ${fmtD(ate)}.</p></div>`; return; }
+  // resumo por loja
+  const lojas = {};
+  docs.forEach((d) => {
+    const L = lojas[d.loja] = lojas[d.loja] || { nome: d.lojaNome, dias: 0, diasDiv: 0, ind: {} };
+    L.dias++; if (d.status === "div") L.diasDiv++;
+    IND.forEach((i) => { const l = linhaInd(d, i); const o = L.ind[i.k] = L.ind[i.k] || { soma: 0, abs: 0, div: 0 };
+      if (l && l.dif != null) { o.soma += l.dif; o.abs += Math.abs(l.dif); if (l.status === "div") o.div++; } });
+  });
+  const tot = { dias: docs.length, diasDiv: docs.filter((d) => d.status === "div").length };
+  let h = `<div class="card"><h2>Divergências de ${fmtD(de)} a ${fmtD(ate)}${REL.loja ? " · " + esc((CFG.lojas.find((l) => l.id === REL.loja) || {}).nome || "") : " · todas as lojas"}</h2>
+    <div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="v">${tot.dias}</div><div class="l">dias conferidos</div></div><div class="kpi"><div class="v" style="color:var(--div)">${tot.diasDiv}</div><div class="l">dias com divergência</div></div>
+    ${IND.filter((i) => !i.un).map((i) => { const s = Object.values(lojas).reduce((a, L) => a + L.ind[i.k].soma, 0); return `<div class="kpi"><div class="v" style="color:${Math.abs(s) > 0.009 ? "var(--div)" : "inherit"};font-size:15px">${fmtDif(Conf.r2(s))}</div><div class="l">${i.nome} (soma)</div></div>`; }).join("")}</div>
+    <h3>Resumo por loja</h3><div class="scroll"><table><thead><tr><th>Loja</th><th class="n">Dias</th><th class="n">Com div.</th>${IND.map((i) => `<th class="n">${i.nome}</th>`).join("")}</tr></thead><tbody>`;
+  Object.values(lojas).sort((a, b) => a.nome.localeCompare(b.nome)).forEach((L) => {
+    h += `<tr><td><b>${esc(L.nome)}</b></td><td class="n">${L.dias}</td><td class="n">${L.diasDiv}</td>${IND.map((i) => { const o = L.ind[i.k]; const v = i.un ? o.soma : Conf.r2(o.soma);
+      return `<td class="n" style="color:${o.div ? "var(--div)" : "inherit"}">${fmtDif(v, i.un)}${o.div ? `<div class="det">${o.div} dia(s) fora</div>` : ""}</td>`; }).join("")}</tr>`;
+  });
+  h += `</tbody></table></div><p class="det">Soma das diferenças no período (positivas e negativas se compensam). "dia(s) fora" = dias acima da tolerância naquele item.</p></div>`;
+  // dia a dia
+  const lista = docs.slice().sort((a, b) => a.data.localeCompare(b.data) || a.lojaNome.localeCompare(b.lojaNome)).filter((d) => !so || d.status === "div");
+  h += `<div class="card"><h2>Dia a dia</h2><div class="scroll"><table><thead><tr><th>Data</th><th>Loja</th>${IND.map((i) => `<th class="n">${i.nome}</th>`).join("")}<th class="noprint"></th></tr></thead><tbody>`;
+  h += lista.length ? lista.map((d) => `<tr><td>${fmtD(d.data)}</td><td>${esc(d.lojaNome)}</td>${IND.map((i) => { const l = linhaInd(d, i);
+      if (!l || l.dif == null) return `<td class="n muted">—</td>`;
+      const cor = l.status === "div" ? "var(--div)" : "var(--ok)";
+      return `<td class="n" style="color:${cor};${l.status === "div" ? "font-weight:700" : ""}">${fmtDif(l.dif, i.un)}</td>`; }).join("")}<td class="noprint"><button class="sm" data-rel="${docs.indexOf(d)}">Ver</button></td></tr>`).join("")
+    : `<tr><td colspan="${IND.length + 3}" class="muted">Nenhum dia com divergência no período.</td></tr>`;
+  h += `</tbody></table></div></div>`;
+  // produção por sabor
+  const sab = {};
+  docs.forEach((d) => ((d.r && d.r.producao && d.r.producao.linhas) || []).forEach((l) => { if (!l.dif) return; const o = sab[l.sabor] = sab[l.sabor] || { dif: 0, dias: 0, lojas: new Set() }; o.dif += l.dif; o.dias++; o.lojas.add(d.lojaNome); }));
+  const ss = Object.entries(sab).sort((a, b) => b[1].dias - a[1].dias || Math.abs(b[1].dif) - Math.abs(a[1].dif));
+  const val = {};
+  docs.forEach((d) => ((d.r && d.r.validade) || []).forEach((v) => { const o = val[v.sabor] = val[v.sabor] || { un: 0, dias: 0, lojas: new Set() }; o.un += v.foraValidade; o.dias++; o.lojas.add(d.lojaNome); }));
+  const vv = Object.entries(val).sort((a, b) => b[1].dias - a[1].dias || b[1].un - a[1].un);
+  if (vv.length) h += `<div class="card"><h2>Validade: sabores com bolo de mais de 2 dias</h2><div class="scroll"><table><thead><tr><th>Sabor</th><th class="n">Dias com ocorrência</th><th class="n">Bolos somados</th><th>Lojas</th></tr></thead><tbody>${vv.slice(0, 40).map(([n, o]) => `<tr><td>${esc(n)}</td><td class="n">${o.dias}</td><td class="n"><b>${o.un} un</b></td><td class="det">${esc([...o.lojas].join(", "))}</td></tr>`).join("")}</tbody></table></div></div>`;
+  if (ss.length) h += `<div class="card"><h2>Produção: sabores com diferença</h2><p class="det">Planilha × produção informada. Positivo = a planilha tem mais do que foi informado.</p><div class="scroll"><table><thead><tr><th>Sabor</th><th class="n">Dias com diferença</th><th class="n">Diferença somada</th><th>Lojas</th></tr></thead><tbody>${ss.slice(0, 40).map(([n, o]) => `<tr><td>${esc(n)}</td><td class="n">${o.dias}</td><td class="n"><b>${o.dif > 0 ? "+" : ""}${o.dif} un</b></td><td class="det">${esc([...o.lojas].join(", "))}</td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#relOut").innerHTML = h; $("#relDet").innerHTML = "";
+  $$("[data-rel]").forEach((b) => b.onclick = () => { const d = docs[+b.dataset.rel]; renderResultado({ loja: d.loja, lojaNome: d.lojaNome, data: d.data, r: d.r, ent: d.ent }, false, "#relDet"); $("#relDet").scrollIntoView({ behavior: "smooth" }); });
+}
+$("#btnRelPrint").onclick = () => { try { window.print(); } catch (e) {} };
+$("#btnRelCsv").onclick = () => {
+  if (!REL || !REL.docs.length) { $("#relOut").insertAdjacentHTML("afterbegin", '<div class="al aviso">Gere o relatório primeiro.</div>'); return; }
+  const num = (v) => v == null ? "" : String(v).replace(".", ",");
+  const cab = ["Data", "Loja", "Situação"]; IND.forEach((i) => cab.push(i.nome + " lançado", i.nome + " oficial", i.nome + " diferença", i.nome + " situação"));
+  const linhas = [cab];
+  REL.docs.slice().sort((a, b) => a.data.localeCompare(b.data) || a.lojaNome.localeCompare(b.lojaNome)).filter((d) => !$("#rSoDiv").checked || d.status === "div").forEach((d) => {
+    const row = [fmtD(d.data), d.lojaNome, STX[d.status] || d.status];
+    IND.forEach((i) => { const l = linhaInd(d, i); row.push(num(l && l.lancado), num(l && l.oficial), num(l && l.dif), l ? STX[l.status] : ""); });
+    linhas.push(row);
+  });
+  const csv = "﻿" + linhas.map((r) => r.map((c) => { c = String(c == null ? "" : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `divergencias_${REL.de}_a_${REL.ate}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
+
 /* ===== ajustes ===== */
 function renderCfg() {
-  $("#cfgTol").value = CFG.tolerancia; $("#cfgProprios").value = (CFG.nomesProprios || []).join(", ");
+  $("#cfgTol").value = CFG.tolerancia; $("#cfgSemVal").value = (CFG.semValidade || []).join(", "); $("#cfgProprios").value = (CFG.nomesProprios || []).join(", ");
   $("#tbLojas tbody").innerHTML = CFG.lojas.map((l, i) => `<tr><td>${esc(l.nome)}</td><td><input data-i="${i}" data-f="estabelecimento" value="${esc(l.estabelecimento || "")}"></td><td><input data-i="${i}" data-f="ifoodId" value="${esc(l.ifoodId || "")}"></td><td><input data-i="${i}" data-f="titularPix" value="${esc(l.titularPix || "")}" style="min-width:260px"></td></tr>`).join("");
 }
 $("#btnSalvarCfg").onclick = async () => {
   CFG.tolerancia = Conf.num($("#cfgTol").value) || 0;
+  CFG.semValidade = $("#cfgSemVal").value.split(",").map((s) => s.trim()).filter(Boolean);
   CFG.nomesProprios = $("#cfgProprios").value.split(",").map((s) => s.trim()).filter(Boolean);
   $$("#tbLojas input").forEach((i) => { CFG.lojas[+i.dataset.i][i.dataset.f] = i.value.trim(); });
   try { await Store.salvarCfg(CFG); $("#cfgMsg").textContent = "Ajustes salvos."; } catch (e) { $("#cfgMsg").textContent = "Erro: " + e.message; }
