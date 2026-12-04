@@ -396,7 +396,7 @@ tr.div td{background:#fffafa}
       };
       v.tipo = v.produto.includes("PIX") ? "pix" : v.produto.includes("VOUCHER") ? "voucher" : v.produto.includes("DEBITO") ? "debito" : v.produto.includes("CREDITO") ? "credito" : "outro";
       v.liquidoVenda = r2(v.valor - v.cancelado);
-      if (v.status && !v.status.startsWith("AUTORIZAD")) excluidas.push(v); else vendas.push(v);
+      if (v.status && !/^(AUTORIZAD|APROVAD|CONFIRMAD|CAPTURAD|PAG|CONCLUID|EFETIVAD)/.test(v.status)) excluidas.push(v); else vendas.push(v);
     }
     const soma = (t) => r2(vendas.filter((v) => v.tipo === t).reduce((s, v) => s + v.liquidoVenda, 0));
     const porTerminal = {};
@@ -541,6 +541,7 @@ tr.div td{background:#fffafa}
     if (C) chk("Maquininha", C.datas);
     if (ent.pix) chk("Extrato PIX", [ent.pix.dataInicio, ent.pix.dataFim].filter(Boolean));
     if (ent.ifood) chk("iFood", ent.ifood.datas);
+    if (ent.ifood) { const and = ent.ifood.pedidos.filter((p) => !p.status.startsWith("CONCLU") && !p.status.startsWith("CANCEL")); if (and.length) out.alertas.push({ tipo: "aviso", txt: `iFood: ${and.length} pedido(s) ainda em andamento no relatório (${[...new Set(and.map((p) => p.status))].join(", ")}), fora da conta. Exporte o relatório depois que o dia fechar.` }); }
     const L = cfg && cfg.loja || {};
     if (C && L.estabelecimento && C.estabelecimentos.some((e) => e !== L.estabelecimento)) out.alertas.push({ tipo: "erro", txt: `Maquininha: o nº de estabelecimento ${C.estabelecimentos.join(", ")} não é o cadastrado para esta loja (${L.estabelecimento}).` });
     if (ent.ifood && L.ifoodId && ent.ifood.lojas.some((x) => x.split("|")[1] !== L.ifoodId)) out.alertas.push({ tipo: "erro", txt: `iFood: o relatório é da loja ${ent.ifood.lojas.map((x) => x.split("|")[0]).join(", ")}, não da loja cadastrada (ID ${L.ifoodId}).` });
@@ -552,7 +553,7 @@ tr.div td{background:#fffafa}
       add("Cartões", "Crédito (Crédito 1 + Crédito 2)", fin.credito, C.credito, "");
       if (C.voucher) out.alertas.push({ tipo: "info", txt: `A maquininha tem ${brl(C.voucher)} em voucher (VR/VA). A planilha não tem linha de voucher; confira se a loja lançou junto com débito ou crédito.` });
       add("Cartões", "Total cartões (débito + crédito + voucher)", r2(fin.debito + fin.credito), r2(C.debito + C.credito + C.voucher), "Comparação do total, para o caso de a loja ter trocado débito × crédito.");
-      if (C.excluidas.length) out.alertas.push({ tipo: "info", txt: `${C.excluidas.length} transação(ões) da maquininha não autorizadas/canceladas foram desconsideradas.` });
+      if (C.excluidas.length) { const g = {}; C.excluidas.forEach((v) => { g[v.status] = (g[v.status] || 0) + 1; }); out.alertas.push({ tipo: "info", txt: `Maquininha: ${C.excluidas.length} transação(ões) fora da conta (${Object.entries(g).map(([k, n]) => n + " " + k.toLowerCase()).join(", ")}).` }); }
     } else add("Cartões", "Débito + Crédito", r2(fin.debito + fin.credito), null, "Relatório da maquininha não enviado.");
 
     // PIX
