@@ -7175,7 +7175,7 @@ async function addUser(){
 
 async function delUser(i){
   const users=getUsers();
-  if(users[i].role==='admin'){toast('Não é possível remover o admin!');return;}
+  if(users[i].login==='admin'){toast('Não é possível remover o admin principal!');return;}
   const loginRemover=users[i].login;
 
   // Remove do localStorage
