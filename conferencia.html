@@ -496,9 +496,27 @@ tr.div td{background:#fffafa}
     }
     if (hi < 0 || best < 2) throw new Error("Não reconheci as colunas do relatório. Digite o valor manualmente.");
     const h = rows[hi].map(norm);
+    // Relatório diário do portal 99Food: uma linha por dia, valor em "Vendas de itens"
+    const iItens = h.findIndex((x) => x === "VENDAS DE ITENS"), iData = h.findIndex((x) => x === "DATA");
+    if (iItens >= 0 && iData >= 0) {
+      const iPed = h.findIndex((x) => x.startsWith("TOTAL DE VENDAS REALIZADAS")), iLoja = h.findIndex((x) => x.startsWith("NOME DO ESTABELECIMENTO"));
+      const dias = {}; let loja = "";
+      rows.slice(hi + 1).forEach((r) => {
+        if (!r || r[iData] == null || r[iData] === "") return;
+        let d = r[iData]; d = typeof d === "number" ? XLSX.SSF.format("yyyy-mm-dd", d) : (parseDataBR(d) || (String(d).match(/\d{4}-\d{2}-\d{2}/) || [null])[0]);
+        if (!d) return;
+        const o = dias[d] = dias[d] || { valor: 0, pedidos: 0 };
+        o.valor = r2(o.valor + num(r[iItens])); o.pedidos += iPed >= 0 ? num(r[iPed]) : 0;
+        if (iLoja >= 0 && r[iLoja]) loja = String(r[iLoja]);
+      });
+      const ds = Object.keys(dias).sort();
+      if (!ds.length) throw new Error("O relatório da 99Food não tem nenhum dia com venda.");
+      const unico = ds.length === 1 ? dias[ds[0]] : null;
+      return { tipo: "diario", dias, datas: ds, loja, valor: unico ? unico.valor : null, pedidos: unico ? unico.pedidos : null, colunaUsada: String(rows[hi][iItens]) };
+    }
     const pri = ["VALOR DOS ITENS", "VALOR BRUTO", "SUBTOTAL", "VALOR DO PEDIDO", "PRECO DOS ITENS", "VALOR DOS PRODUTOS", "TOTAL DOS ITENS", "VALOR TOTAL", "VALOR"];
     let vi = -1, vNome = "";
-    for (const p of pri) { const i = h.findIndex((x) => x.includes(p)); if (i >= 0) { vi = i; vNome = rows[hi][i]; break; } }
+    for (const p of pri) { const i = h.findIndex((x) => x.includes(p) && !/MEDI/.test(x)); if (i >= 0) { vi = i; vNome = rows[hi][i]; break; } }
     const si = h.findIndex((x) => x.includes("STATUS"));
     if (vi < 0) throw new Error("Não achei uma coluna de valor. Digite o valor manualmente.");
     let total = 0, n = 0, canc = 0;
@@ -592,8 +610,15 @@ tr.div td{background:#fffafa}
     const dl = F.delivery;
     add("Delivery", "iFood — valor dos itens", dl.ifood.bruto, ent.ifood ? ent.ifood.itens : null,
       ent.ifood ? `${ent.ifood.concluidos} pedidos concluídos, ${ent.ifood.cancelados.length} cancelado(s) fora da conta. Planilha: ${dl.ifood.itens} itens × preço da tabela iFood.` : "Relatório do iFood não enviado.");
-    add("Delivery", "99Food — valor dos itens", dl["99food"].bruto, ent.n99 ? ent.n99.valor : null,
-      ent.n99 ? (ent.n99.manual ? "Valor digitado manualmente." : `${ent.n99.pedidos} pedidos; coluna usada: "${ent.n99.colunaUsada}".`) : "Relatório da 99Food não enviado.");
+    let n99v = ent.n99 ? ent.n99.valor : null, n99det = "Relatório da 99Food não enviado.";
+    if (ent.n99 && ent.n99.manual) n99det = "Valor digitado manualmente.";
+    else if (ent.n99 && ent.n99.tipo === "diario") {
+      const dd = d && ent.n99.dias[d];
+      n99v = dd ? dd.valor : null;
+      n99det = dd ? `Relatório diário: ${dd.pedidos} pedido(s) em ${d.split("-").reverse().join("/")}; coluna "${ent.n99.colunaUsada}".` : "O relatório da 99Food não tem o dia conferido.";
+      if (!dd) out.alertas.push({ tipo: "erro", txt: `99Food: o relatório tem ${ent.n99.datas.map((x) => x.split("-").reverse().join("/")).join(", ")}, mas o fechamento conferido é de ${d ? d.split("-").reverse().join("/") : "?"}.` });
+    } else if (ent.n99) n99det = `${ent.n99.pedidos} pedidos; coluna usada: "${ent.n99.colunaUsada}".`;
+    add("Delivery", "99Food — valor dos itens", dl["99food"].bruto, n99v, n99det);
     if (dl.keeta.bruto) add("Delivery", "Keeta — valor dos itens", dl.keeta.bruto, ent.keeta ? ent.keeta.valor : null, ent.keeta ? "" : "Sem arquivo da Keeta.");
 
     // caixa (dinheiro)
@@ -804,7 +829,8 @@ async function processar(k) {
       slot("ifood", true, `${esc(I.lojas.map((x) => x.split("|")[0]).join(", "))} · ${I.datas.map(fmtD).join(", ")}<br>${I.concluidos} pedidos · itens ${brl(I.itens)}`);
     } else if (k === "n99") {
       const N = DADOS.n99 = Conf.parseGenericoDelivery(a.buf, a.nome);
-      slot("n99", true, `${N.pedidos} pedidos · ${brl(N.valor)}<br>Coluna usada: "${esc(N.colunaUsada)}" — confira se é o valor dos itens.`);
+      if (N.tipo === "diario") slot("n99", true, `${esc(N.loja)} · ${N.datas.map(fmtD).join(", ")}<br>${N.datas.map((x) => fmtD(x) + ": " + brl(N.dias[x].valor) + " (" + N.dias[x].pedidos + " ped.)").join(" · ")}`);
+      else slot("n99", true, `${N.pedidos} pedidos · ${brl(N.valor)}<br>Coluna usada: "${esc(N.colunaUsada)}" — confira se é o valor dos itens.`);
     }
   } catch (e) { console.error(e); delete DADOS[k]; slot(k, false, esc(e.message)); }
   busy(false); habilitar();
