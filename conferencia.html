@@ -6,6 +6,7 @@
 <title>Conferência Financeira Diária — CheckPro</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/js-sha512@0.9.0/build/sha512.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-sha1@0.7.0/build/sha1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/aes-js@3.1.2/index.js"></script>
 <style>
 :root{--bg:#f6f4f1;--card:#fff;--ink:#22201d;--mut:#6f6a63;--line:#e4dfd8;--acc:#7a3e1d;--acc2:#a85a2e;
@@ -155,7 +156,7 @@ tr.div td{background:#fffafa}
    Dependências globais: XLSX (SheetJS), sha512 (js-sha512), aesjs (aes-js). */
 (function (root) {
   "use strict";
-  const XLSX = root.XLSX, sha512 = root.sha512, aesjs = root.aesjs;
+  const XLSX = root.XLSX, sha512 = root.sha512, aesjs = root.aesjs, sha1 = root.sha1;
 
   // ---------------- utilidades ----------------
   const norm = (s) => String(s == null ? "" : s)
@@ -197,6 +198,7 @@ tr.div td{background:#fffafa}
     if (!info || !pkg) throw new Error("Arquivo protegido em formato não reconhecido.");
     const ic = toU8(info.content), pc = toU8(pkg.content);
     const ver = ic[0] | (ic[1] << 8), ver2 = ic[2] | (ic[3] << 8);
+    if ((ver === 2 || ver === 3 || ver === 4) && ver2 === 2) return decryptStandard(ic, pc, password);
     if (!(ver === 4 && ver2 === 4)) throw new Error("Tipo de proteção da planilha não suportado (salve no Excel 2010 ou mais novo).");
     const xml = new TextDecoder("utf-8").decode(ic.slice(8));
     const kd = attrs(xml, "keyData"), ek = attrs(xml, "encryptedKey");
@@ -231,6 +233,37 @@ tr.div td{background:#fffafa}
       out.set(new aesjs.ModeOfOperation.cbc(secret, iv).decrypt(chunk), off);
     }
     return out.slice(0, size);
+  }
+  // Proteção "Standard" (Excel 2007): AES-128 + SHA-1, pacote inteiro em ECB
+  function decryptStandard(ic, pc, password) {
+    if (!sha1) throw new Error("Biblioteca SHA-1 não carregada.");
+    const S1 = (u8) => new Uint8Array(sha1.arrayBuffer(u8));
+    const dv = new DataView(ic.buffer, ic.byteOffset, ic.byteLength);
+    const hdrSize = dv.getUint32(8, true), h0 = 12;
+    const algId = dv.getUint32(h0 + 8, true), keyBits = dv.getUint32(h0 + 16, true) || 128;
+    if (algId !== 0x660E && algId !== 0x660F && algId !== 0x6610) throw new Error("Tipo de proteção da planilha não suportado (RC4). Salve de novo no Excel com senha.");
+    let p = h0 + hdrSize;
+    const saltSize = dv.getUint32(p, true); p += 4;
+    const salt = ic.slice(p, p + saltSize); p += saltSize;
+    const encVer = ic.slice(p, p + 16); p += 16;
+    const hashSize = dv.getUint32(p, true); p += 4;
+    const encVerHash = ic.slice(p, p + 32);
+    const pw = new Uint8Array(password.length * 2);
+    for (let i = 0; i < password.length; i++) { const c = password.charCodeAt(i); pw[2 * i] = c & 255; pw[2 * i + 1] = c >> 8; }
+    let h = S1(cat(salt, pw));
+    const b = new Uint8Array(24), bv = new DataView(b.buffer);
+    for (let i = 0; i < 50000; i++) { bv.setUint32(0, i, true); b.set(h, 4); h = S1(b); }
+    h = S1(cat(h, u32(0)));
+    const x1in = new Uint8Array(64).fill(0x36), x2in = new Uint8Array(64).fill(0x5c);
+    for (let i = 0; i < h.length; i++) { x1in[i] ^= h[i]; x2in[i] ^= h[i]; }
+    const key = cat(S1(x1in), S1(x2in)).slice(0, keyBits / 8);
+    const ecb = () => new aesjs.ModeOfOperation.ecb(key);
+    const ver = ecb().decrypt(encVer), vh = ecb().decrypt(encVerHash).slice(0, hashSize);
+    const calc = S1(ver);
+    for (let i = 0; i < hashSize; i++) if (calc[i] !== vh[i]) { const e = new Error("Senha da planilha incorreta."); e.code = "SENHA"; throw e; }
+    const size = Number(new DataView(pc.buffer, pc.byteOffset, 8).getBigUint64(0, true));
+    let data = pc.slice(8); if (data.length % 16) data = data.slice(0, data.length - (data.length % 16));
+    return ecb().decrypt(data).slice(0, size);
   }
   function needsPassword(buf) {
     const u8 = toU8(buf);
@@ -814,6 +847,7 @@ async function processar(k) {
         throw new Error(senha ? "Senha incorreta. Digite a senha da planilha abaixo." : "Esta planilha tem senha. Digite a senha abaixo e clique em Abrir.");
       }
       $("#fechSenhaRow").classList.add("hide");
+      if (!F.dataISO) { F.dataISO = $("#selData").value; F.dataPelaTela = true; } // nome do arquivo sem mês/ano: vale a data escolhida
       DADOS.fech = F;
       const dataSel = $("#selData").value, avisoData = F.dataISO && F.dataISO !== dataSel ? ` <span class="pill p-div">mês/ano do arquivo ≠ data escolhida</span>` : "";
       slot("fech", true, `${esc(a.nome)}<br>Aba <b style="display:inline">${esc(F.aba)}</b> · venda total ${brl(F.fin.vendaTotal || 0)}${avisoData}`);
