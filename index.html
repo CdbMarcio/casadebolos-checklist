@@ -324,6 +324,7 @@ select:focus,input:focus{border-color:var(--gd);}
         <button class="tab" onclick="goTab('auditoria');closeMenu()" id="tab-auditoria" style="display:none"><span class="tab-ic">🔍</span><span class="tab-tx">Auditoria</span></button>
         <button class="tab" onclick="goTab('padrao');closeMenu()" id="tab-padrao" style="display:none"><span class="tab-ic">📸</span><span class="tab-tx">Padrão IA</span></button>
         <button class="tab" onclick="goTab('estoque-ia');closeMenu()" id="tab-estoque-ia"><span class="tab-ic">🔢</span><span class="tab-tx">Estoque IA</span></button>
+        <button class="tab" onclick="goTab('duvidas');closeMenu()" id="tab-duvidas"><span class="tab-ic">📖</span><span class="tab-tx">Dúvidas</span></button>
         <button class="tab" onclick="goTab('ia');closeMenu()" id="tab-ia" style="display:none"><span class="tab-ic">🤖</span><span class="tab-tx">IA</span></button>
       </div>
     </div>
@@ -574,6 +575,39 @@ select:focus,input:focus{border-color:var(--gd);}
   </div>
 
   <!-- IA -->
+  <div style="display:none" id="scr-duvidas">
+  <div class="body-wrap">
+    <h1 class="pg-title">Dúvidas · Normas</h1>
+    <p class="pg-sub">Vigilância Sanitária — Portaria IVISA-RIO 002/2020 + RDC 216/2004</p>
+    <div style="background:rgba(245,158,11,.12);border:1px solid var(--or);border-radius:var(--r);padding:9px 13px;font-size:.72rem;color:var(--or);margin-bottom:12px;">⚠️ Orientação de apoio gerada por IA — não substitui o texto oficial da norma nem o responsável técnico. Em caso de dúvida, confira a norma vigente.</div>
+    <div id="norm-messages" style="display:flex;flex-direction:column;gap:10px;min-height:170px;max-height:46vh;overflow-y:auto;padding:4px 0 12px;">
+      <div style="background:var(--line);color:var(--br);border-radius:12px 12px 12px 4px;padding:10px 14px;font-size:.82rem;line-height:1.5;max-width:88%;">👋 Tire suas dúvidas sobre as boas práticas da Vigilância Sanitária. Toque numa pergunta abaixo ou escreva a sua.</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;">
+      <button onclick="normQuick('Qual a temperatura correta para manter alimentos quentes e frios?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🌡️ Temperatura</button>
+      <button onclick="normQuick('Por quanto tempo posso usar um alimento depois de pronto?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">⏲️ Validade do preparo</button>
+      <button onclick="normQuick('Qual a forma correta de descongelar alimentos?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">❄️ Descongelamento</button>
+      <button onclick="normQuick('Quando e como os manipuladores devem lavar as mãos?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🧼 Higiene das mãos</button>
+      <button onclick="normQuick('Funcionário resfriado ou com ferida na mão pode manipular alimentos?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🤧 Saúde do manipulador</button>
+      <button onclick="normQuick('Quais as regras de uniforme, cabelo, unhas e adornos?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">👕 Uniforme</button>
+      <button onclick="normQuick('Como evitar contaminação cruzada entre alimentos?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🔀 Contaminação cruzada</button>
+      <button onclick="normQuick('Qual a ordem correta de armazenamento na geladeira?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🧊 Armazenamento</button>
+      <button onclick="normQuick('O que escrever na etiqueta de um alimento manipulado?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🏷️ Rotulagem</button>
+      <button onclick="normQuick('Como deve ser o descarte do lixo na cozinha?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🗑️ Lixo</button>
+      <button onclick="normQuick('Qual a periodicidade do controle de pragas e da limpeza da caixa d\'água?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">🐜 Pragas e água</button>
+      <button onclick="normQuick('Quais documentos a fiscalização costuma pedir numa visita?')" style="background:var(--wm);border:1px solid var(--line);color:var(--br);border-radius:16px;padding:7px 11px;font-family:inherit;font-size:.74rem;cursor:pointer;">📄 Fiscalização</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <input id="norm-input" placeholder="Escreva sua dúvida..." onkeydown="if(event.key==='Enter')normEnviar()" style="flex:1;background:var(--wm);border:1px solid var(--line);border-radius:22px;padding:11px 15px;color:var(--br);font-family:inherit;font-size:.9rem;outline:none;">
+      <button id="norm-send" onclick="normEnviar()" style="background:var(--gd);color:#1a1206;border:none;border-radius:22px;padding:0 18px;font-family:inherit;font-weight:700;cursor:pointer;">Enviar</button>
+    </div>
+    <button id="btn-duvidas-equipe" onclick="verDuvidasEquipe()" style="display:none;width:100%;margin-top:14px;background:var(--wm);border:1px solid var(--line);color:var(--gd);border-radius:10px;padding:10px;font-family:inherit;font-weight:700;font-size:.8rem;cursor:pointer;">📊 Dúvidas da equipe</button>
+    <div id="duvidas-equipe-wrap" style="display:none;margin-top:10px;background:var(--wm);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;">
+      <div id="duvidas-equipe-list"></div>
+    </div>
+  </div>
+  </div>
+
   <div style="display:none" id="scr-ia">
   <div class="body-wrap">
     <h1 class="pg-title">Inteligência IA</h1>
@@ -2458,6 +2492,7 @@ function entrarComPerfil(user){
   document.getElementById('tab-sel').style.display = (ehPonto||ehAuditor)?'none':'';
   document.getElementById('tab-hist').style.display = (ehPonto||ehAuditor)?'none':'';
   document.getElementById('tab-estoque-ia').style.display = (ehPonto||ehAuditor)?'none':'';
+  document.getElementById('tab-duvidas').style.display = (ehPonto||ehAuditor)?'none':'';
   document.getElementById('tab-ponto').style.display = ehAuditor?'none':'';
 
   document.getElementById('tab-admin').style.display=ehAdmin?'':'none';
@@ -2543,7 +2578,7 @@ function buildStoreSelect(user){
 //  NAVIGATION
 // ═══════════════════════════════════════════════
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on');}
-function showAllScr(active){['sel','cl','ok','hist','painel','score','ia','auditoria','padrao','estoque-ia','ponto','ponto-eq','funcionarios','financeiro','documentos','segmento','admin'].forEach(s=>{const el=document.getElementById('scr-'+s);if(el)el.style.display=s===active?'':'none';});}
+function showAllScr(active){['sel','cl','ok','hist','painel','score','ia','auditoria','padrao','estoque-ia','duvidas','ponto','ponto-eq','funcionarios','financeiro','documentos','segmento','admin'].forEach(s=>{const el=document.getElementById('scr-'+s);if(el)el.style.display=s===active?'':'none';});}
 function goTab(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   document.getElementById('tab-'+t)?.classList.add('on');
@@ -2556,6 +2591,7 @@ function goTab(t){
   else if(t==='auditoria'){showAllScr('auditoria');}
   else if(t==='padrao'){showAllScr('padrao');renderPadLista();updCompSelect();}
   else if(t==='estoque-ia'){showAllScr('estoque-ia');loadEstHist();}
+  else if(t==='duvidas'){showAllScr('duvidas'); const _bde=document.getElementById('btn-duvidas-equipe'); if(_bde) _bde.style.display=(ST.user&&ST.user.role==='admin')?'':'none';}
   else if(t==='ponto'){showAllScr('ponto');loadPonto();}
   else if(t==='ponto-eq'){showAllScr('ponto-eq');loadPontoEquipe();}
   else if(t==='funcionarios'){showAllScr('funcionarios');loadFuncionarios();}
@@ -4443,6 +4479,78 @@ function iaAddTyping(){
   msgs.appendChild(div);
   msgs.scrollTop=msgs.scrollHeight;
 }
+
+// ═══════ DÚVIDAS / NORMAS (IA sobre Vigilância Sanitária) ═══════
+let normChatHistory=[];
+const NORM_SYS=`Você é o assistente de dúvidas sobre normas sanitárias do CheckPro, para equipes de food service (confeitarias e padarias) no município do Rio de Janeiro.
+Base normativa: Portaria IVISA-RIO nº 002/2020 (Boas Práticas para Estabelecimentos de Alimentos do Município do Rio de Janeiro) e RDC ANVISA nº 216/2004 (federal).
+Oriente sobre: higiene e saúde dos manipuladores (lavagem das mãos, uniforme, unhas sem adornos, controle de saúde); controle de temperatura (cocção, conservação a quente e a frio, distribuição); prevenção de contaminação cruzada; higienização de ambientes e utensílios; água e lixo; recebimento e armazenamento; e documentação obrigatória (Manual de Boas Práticas e POPs).
+Regras ao responder:
+- Em português, objetivo e prático, em poucas linhas.
+- Cite a norma de referência (ex.: "RDC 216/2004" ou "Portaria IVISA-RIO 002/2020").
+- NÃO invente número de artigo, inciso ou valores que você não tenha certeza; se não souber o número exato, descreva o requisito sem citar artigo.
+- Para casos específicos, oriente a conferir o texto oficial da norma e o responsável técnico.
+- Encerre deixando claro que é orientação de apoio e não substitui a norma oficial nem a fiscalização.`;
+function normAddMsg(text,role){
+  const msgs=document.getElementById('norm-messages'); if(!msgs) return;
+  const div=document.createElement('div'); const isUser=role==='user';
+  div.style.cssText=`background:${isUser?'var(--br)':'var(--line)'};color:${isUser?'var(--gd)':'var(--br)'};border-radius:${isUser?'12px 12px 4px 12px':'12px 12px 12px 4px'};padding:10px 14px;font-size:.82rem;line-height:1.5;max-width:88%;${isUser?'align-self:flex-end;margin-left:auto;':''}`;
+  div.innerHTML=text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+}
+function normAddTyping(){
+  const msgs=document.getElementById('norm-messages'); if(!msgs) return;
+  const div=document.createElement('div'); div.id='norm-typing';
+  div.style.cssText='background:var(--line);color:var(--md);border-radius:12px 12px 12px 4px;padding:10px 14px;font-size:.82rem;max-width:88%;';
+  div.textContent='Consultando as normas...'; msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+}
+async function salvarDuvida(pergunta,resposta){
+  if(!fbReady||!db||!ST.user) return;
+  try{ await addDoc(collection(db,'duvidas'),{pergunta:(pergunta||'').substring(0,300),resposta:(resposta||'').substring(0,600),loja:ST.user.store||'',usuario:ST.user.name||'',ts:new Date().toISOString(),dateStr:new Date().toLocaleDateString('pt-BR')}); }
+  catch(e){ console.warn('salvarDuvida:',e.message); }
+}
+async function normCallClaude(){
+  const btn=document.getElementById('norm-send'); if(btn) btn.disabled=true;
+  normAddTyping();
+  try{
+    const res=await fetch('https://casadebolos-proxy.vercel.app/api/claude',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:700,system:NORM_SYS,messages:normChatHistory.slice(-8)})
+    });
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'Não consegui processar agora. Tente novamente.';
+    document.getElementById('norm-typing')?.remove();
+    normAddMsg(reply,'ai'); normChatHistory.push({role:'assistant',content:reply});
+    const ultimaP=[...normChatHistory].reverse().find(m=>m.role==='user'); if(ultimaP) salvarDuvida(ultimaP.content,reply);
+  }catch(e){
+    document.getElementById('norm-typing')?.remove();
+    normAddMsg('Erro de conexão. Verifique sua internet e tente de novo.','ai');
+  }finally{ if(btn) btn.disabled=false; }
+}
+function normEnviar(){
+  const input=document.getElementById('norm-input'); if(!input) return;
+  const msg=input.value.trim(); if(!msg) return;
+  input.value=''; normAddMsg(msg,'user'); normChatHistory.push({role:'user',content:msg}); normCallClaude();
+}
+function normQuick(msg){ normAddMsg(msg,'user'); normChatHistory.push({role:'user',content:msg}); normCallClaude(); }
+async function verDuvidasEquipe(){
+  const wrap=document.getElementById('duvidas-equipe-wrap'), list=document.getElementById('duvidas-equipe-list');
+  if(!wrap||!list) return; wrap.style.display='block'; list.innerHTML='⏳ Carregando...';
+  if(!fbReady||!db){ list.innerHTML='<div style="font-size:.8rem;color:var(--md)">Firebase offline.</div>'; return; }
+  try{
+    const snap=await getDocs(collection(db,'duvidas'));
+    const arr=snap.docs.map(d=>d.data()).sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));
+    if(!arr.length){ list.innerHTML='<div style="font-size:.8rem;color:var(--md)">Nenhuma dúvida registrada ainda.</div>'; return; }
+    const cont={}; arr.forEach(d=>{ const k=(d.pergunta||'').toLowerCase().trim(); if(k) cont[k]=(cont[k]||0)+1; });
+    const top=Object.entries(cont).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    let h='<div style="font-size:.72rem;font-weight:700;color:var(--md);text-transform:uppercase;letter-spacing:.06em;margin:2px 0 6px">Mais perguntadas</div>';
+    top.forEach(([q,n])=>{ h+=`<div style="font-size:.82rem;padding:5px 0;border-bottom:1px solid var(--line)"><strong style="color:var(--gd)">${n}×</strong> ${q}</div>`; });
+    h+='<div style="font-size:.72rem;font-weight:700;color:var(--md);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px">Últimas dúvidas</div>';
+    arr.slice(0,20).forEach(d=>{ h+=`<div style="font-size:.8rem;padding:6px 0;border-bottom:1px solid var(--line)">${d.pergunta||''}<div style="font-size:.68rem;color:var(--md);margin-top:2px">${(STORES[d.loja]||d.loja||'')} · ${d.usuario||''} · ${d.dateStr||''}</div></div>`; });
+    list.innerHTML=h;
+  }catch(e){ list.innerHTML='<div style="font-size:.8rem;color:var(--md)">Erro ao carregar: '+e.message+'</div>'; }
+}
+window.normEnviar=normEnviar; window.normQuick=normQuick; window.verDuvidasEquipe=verDuvidasEquipe;
 
 async function iaCallClaude(){
   const btn = document.querySelector('#scr-ia button[onclick="iaEnviar()"]');
