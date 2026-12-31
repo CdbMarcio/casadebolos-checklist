@@ -334,6 +334,7 @@ select:focus,input:focus{border-color:var(--gd);}
       <div class="tab-children">
         <button class="tab" onclick="goTab('ponto');closeMenu()" id="tab-ponto"><span class="tab-ic">🕐</span><span class="tab-tx">Meu Ponto</span></button>
         <button class="tab" onclick="goTab('ponto-eq');closeMenu()" id="tab-ponto-eq" style="display:none"><span class="tab-ic">👥</span><span class="tab-tx">Ponto Equipe</span></button>
+        <button class="tab" onclick="goTab('escala');closeMenu()" id="tab-escala" style="display:none"><span class="tab-ic">📅</span><span class="tab-tx">Escala 5x2</span></button>
       </div>
     </div>
     <!-- FINANCEIRO (item direto) -->
@@ -347,6 +348,7 @@ select:focus,input:focus{border-color:var(--gd);}
         <button class="tab" onclick="goTab('admin');closeMenu()" id="tab-admin" style="display:none"><span class="tab-ic">🛠️</span><span class="tab-tx">Configurações</span></button>
         <button class="tab" onclick="goTab('funcionarios');closeMenu()" id="tab-funcionarios" style="display:none"><span class="tab-ic">🪪</span><span class="tab-tx">Funcionários</span></button>
         <button class="tab" onclick="goTab('segmento');closeMenu()" id="tab-segmento" style="display:none"><span class="tab-ic">🎯</span><span class="tab-tx">Segmento</span></button>
+        <button class="tab" onclick="goTab('advertencia');closeMenu()" id="tab-advertencia" style="display:none"><span class="tab-ic">📝</span><span class="tab-tx">Advertência</span></button>
         <button class="tab" onclick="window.open('https://cdbmarcio.github.io/casadebolos-checklist/conferencia.html','_blank');closeMenu()" id="tab-conferencia" style="display:none"><span class="tab-ic">💰</span><span class="tab-tx">Conferência financeira</span></button>
       </div>
     </div>
@@ -986,6 +988,150 @@ select:focus,input:focus{border-color:var(--gd);}
     <div id="doc-lista-aso"></div>
 
     <p style="font-size:.68rem;color:var(--lt);line-height:1.5;margin-top:16px;">🔔 Os destinatários do Z-API são avisados automaticamente 30 e 10 dias antes de cada vencimento (quando o admin abre o app). Ao salvar uma nova data de renovação, os avisos reiniciam para o novo vencimento.</p>
+  </div>
+  </div>
+
+  <!-- ════════ RH: ESCALA 5x2 + ADVERTÊNCIA ════════ -->
+  <style>
+  #scr-escala textarea,#scr-advertencia textarea,#scr-escala input[type=date],#scr-advertencia input[type=date],#scr-escala input[type=number],#scr-advertencia input[type=number]{width:100%;padding:11px 13px;border-radius:var(--rs);border:2px solid var(--line);background:var(--wm);font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--br);outline:none;-webkit-appearance:none;}
+  #scr-escala textarea,#scr-advertencia textarea{min-height:90px;resize:vertical;line-height:1.5;}
+  .rh-row{display:flex;gap:8px;}
+  .rh-row>div{flex:1;}
+  .rh-hint{font-size:.72rem;color:var(--lt);line-height:1.5;margin:4px 0 0;}
+  .rh-chip{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--wm);border:1px solid var(--line);border-radius:var(--rs);padding:8px 12px;margin-bottom:6px;font-size:.85rem;color:var(--br);}
+  .rh-chip em{color:var(--md);font-style:normal;font-size:.78rem;}
+  .rh-chip button{border:none;background:transparent;color:var(--rd);font-size:.95rem;cursor:pointer;padding:0 4px;}
+  .rh-warn{background:#FEF3D0;border-left:3px solid #D4A843;color:#5a4a1a;padding:10px 13px;border-radius:0 8px 8px 0;font-size:.74rem;line-height:1.5;margin:14px 0;}
+  .rh-legend{font-size:.72rem;color:var(--lt);margin-top:10px;line-height:1.6;}
+  .rh-legend .esc-t,.rh-legend .esc-f{display:inline-block;width:20px;text-align:center;border-radius:4px;font-weight:700;margin-right:2px;}
+  .rh-legend .esc-t{background:#E3F6E9;color:#1d7a43;}
+  .rh-legend .esc-f{background:#FDE4E4;color:#c0392b;}
+  .esc-wk-title{font-family:'DM Serif Display',serif;font-size:1rem;color:var(--md);margin:16px 0 8px;}
+  .esc-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px;}
+  .esc-tbl{border-collapse:collapse;width:100%;min-width:430px;background:#fff;color:#1a1a1a;font-size:.72rem;}
+  .esc-tbl th,.esc-tbl td{border:1px solid #d9d2c6;padding:6px 4px;text-align:center;}
+  .esc-tbl thead th{background:#2A2017;color:#F0D9A8;font-weight:700;}
+  .esc-tbl th small{display:block;font-weight:400;opacity:.8;font-size:.6rem;}
+  .esc-tbl .esc-nm{text-align:left;font-weight:600;white-space:nowrap;}
+  .esc-tbl td.esc-nm small{display:block;font-weight:400;color:#777;font-size:.62rem;}
+  .esc-cell{cursor:pointer;font-weight:700;user-select:none;}
+  .esc-cell.esc-t{background:#E3F6E9;color:#1d7a43;}
+  .esc-cell.esc-f{background:#FDE4E4;color:#c0392b;}
+  .esc-fg{font-weight:700;background:#f4efe6;}
+  .esc-fg-warn{color:#c0392b;background:#FDE4E4;}
+  .esc-cov td{background:#efe9dd;font-weight:700;font-size:.68rem;}
+  .esc-cov .esc-zero{background:#c0392b;color:#fff;}
+  .rh-paper{background:#fff;color:#1a1a1a;border:1px solid var(--line);border-radius:10px;padding:22px 20px;line-height:1.6;font-size:.82rem;}
+  .rh-paper h2{font-family:'DM Serif Display',serif;text-align:center;font-size:1.15rem;margin:0 0 4px;letter-spacing:.5px;}
+  .rh-paper .adv-emp{text-align:center;font-size:.72rem;color:#555;margin-bottom:16px;}
+  .rh-paper .adv-meta{margin:14px 0;}
+  .rh-paper p{margin:10px 0;text-align:justify;}
+  .rh-paper .adv-sign{margin-top:34px;}
+  .rh-paper .adv-line{margin-top:30px;border-top:1px solid #222;width:75%;padding-top:4px;font-size:.74rem;}
+  .rh-paper .adv-foot{margin-top:22px;font-size:.64rem;color:#777;border-top:1px dashed #bbb;padding-top:8px;line-height:1.5;}
+  .adv-erro{display:none;background:#FDE4E4;border-left:3px solid #c0392b;color:#8a2020;padding:9px 12px;border-radius:0 8px 8px 0;font-size:.78rem;margin-bottom:12px;}
+  @media print{
+    body * {visibility:hidden!important;}
+    .print-area,.print-area *{visibility:visible!important;}
+    .print-area{position:absolute;left:0;top:0;width:100%;padding:0;}
+    .rh-paper,.esc-tbl{border:none!important;}
+    .no-print{display:none!important;}
+  }
+  </style>
+
+  <!-- ESCALA 5x2 -->
+  <div style="display:none" id="scr-escala">
+  <div class="body-wrap">
+    <h1 class="pg-title">Escala 5x2</h1>
+    <p class="pg-sub">Gera o rodízio 5 dias de trabalho × 2 folgas, cobrindo os 7 dias, com rodízio de domingos.</p>
+
+    <div class="fg">
+      <span class="fl">📍 Loja</span>
+      <div class="sw"><select id="esc-loja"></select></div>
+    </div>
+    <div class="rh-row">
+      <div class="fg"><span class="fl">📅 Início (segunda)</span><input type="date" id="esc-inicio"></div>
+      <div class="fg"><span class="fl">Semanas</span><div class="sw"><select id="esc-semanas"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option></select></div></div>
+    </div>
+
+    <span class="fl" style="margin-top:6px;">👥 Funcionários</span>
+    <div class="rh-row">
+      <div style="flex:1.4"><input type="text" id="esc-nome" placeholder="Nome" onkeydown="if(event.key==='Enter'){event.preventDefault();escAddFunc();}"></div>
+      <div><input type="text" id="esc-cargo" placeholder="Cargo (opcional)" onkeydown="if(event.key==='Enter'){event.preventDefault();escAddFunc();}"></div>
+    </div>
+    <button class="btn-outline no-print" style="width:100%;margin:2px 0 12px;" onclick="escAddFunc()">+ Adicionar funcionário</button>
+    <div id="esc-lista" style="margin-bottom:14px;"></div>
+
+    <button class="btn no-print" id="esc-gerar" disabled onclick="escGerar()">Gerar escala</button>
+
+    <div id="esc-resultado" style="display:none;margin-top:18px;">
+      <button class="btn-outline no-print" style="width:100%;margin-bottom:12px;" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+      <div class="print-area">
+        <div id="esc-grid"></div>
+        <div class="rh-warn" style="margin-top:16px;">⚖️ Esta escala é uma sugestão operacional. A distribuição de folgas e o rodízio de domingos devem ser validados conforme a <strong>Convenção Coletiva (CCT)</strong> da sua categoria e a regulamentação da EC 141/2026. Toque nas células para ajustar antes de imprimir.</div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- ADVERTÊNCIA -->
+  <div style="display:none" id="scr-advertencia">
+  <div class="body-wrap">
+    <h1 class="pg-title">Advertência</h1>
+    <p class="pg-sub">Preencha os dados e o sistema gera o documento no padrão correto, pronto para imprimir e assinar.</p>
+
+    <details style="margin-bottom:14px;">
+      <summary style="cursor:pointer;font-size:.74rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--md);">🏢 Dados da empresa (preenche uma vez)</summary>
+      <div style="margin-top:10px;">
+        <div class="fg"><span class="fl">Razão social</span><input type="text" id="adv-raz"></div>
+        <div class="rh-row">
+          <div class="fg"><span class="fl">CNPJ</span><input type="text" id="adv-cnpj" placeholder="00.000.000/0000-00"></div>
+        </div>
+        <div class="fg"><span class="fl">Endereço</span><input type="text" id="adv-end" placeholder="Rua, nº, bairro — cidade"></div>
+      </div>
+    </details>
+
+    <div class="fg"><span class="fl">📍 Loja</span><div class="sw"><select id="adv-loja"></select></div></div>
+    <div class="fg"><span class="fl">Nome do funcionário *</span><input type="text" id="adv-nome"></div>
+    <div class="rh-row">
+      <div class="fg"><span class="fl">Cargo *</span><input type="text" id="adv-cargo"></div>
+      <div class="fg"><span class="fl">CPF</span><input type="text" id="adv-cpf" placeholder="opcional"></div>
+    </div>
+
+    <div class="fg"><span class="fl">Medida</span><div class="sw"><select id="adv-tipo" onchange="advToggleDias()"><option value="escrita">Advertência escrita</option><option value="verbal">Registro de advertência verbal</option><option value="suspensao">Suspensão disciplinar</option></select></div></div>
+    <div class="fg" id="adv-dias-wrap" style="display:none;"><span class="fl">Dias de suspensão</span><input type="number" id="adv-dias" min="1" max="30" value="1"></div>
+
+    <div class="rh-row">
+      <div class="fg"><span class="fl">Data do fato *</span><input type="date" id="adv-dtfato"></div>
+      <div class="fg"><span class="fl">Data do documento</span><input type="date" id="adv-dtdoc"></div>
+    </div>
+
+    <div class="fg"><span class="fl">Motivo (preenche a descrição)</span><div class="sw"><select id="adv-motivo" onchange="advMotivo()">
+      <option value="">— escolher para sugerir texto —</option>
+      <option value="atraso">Atrasos reiterados</option>
+      <option value="falta">Falta injustificada</option>
+      <option value="desidia">Desídia / falta de zelo</option>
+      <option value="insub">Insubordinação (descumprir ordem)</option>
+      <option value="indisc">Indisciplina (descumprir norma)</option>
+      <option value="uniforme">Uniforme / higiene</option>
+      <option value="celular">Uso indevido de celular</option>
+      <option value="caixa">Divergência de caixa / procedimento</option>
+    </select></div></div>
+    <div class="fg"><span class="fl">Descrição objetiva do fato *</span><textarea id="adv-desc" placeholder="O que aconteceu, de forma objetiva, sem adjetivos ofensivos."></textarea></div>
+    <div class="fg"><span class="fl">Orientação / consequência (opcional)</span><textarea id="adv-orient" placeholder="Deixe em branco para usar o texto padrão."></textarea></div>
+
+    <div class="rh-row">
+      <div class="fg"><span class="fl">Testemunha 1 (opcional)</span><input type="text" id="adv-test1"></div>
+      <div class="fg"><span class="fl">Testemunha 2 (opcional)</span><input type="text" id="adv-test2"></div>
+    </div>
+
+    <div class="adv-erro" id="adv-erro"></div>
+    <button class="btn no-print" onclick="advGerar()">Gerar documento</button>
+
+    <div id="adv-resultado" style="display:none;margin-top:18px;">
+      <button class="btn-outline no-print" style="width:100%;margin-bottom:12px;" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+      <div class="print-area"><div class="rh-paper" id="adv-doc"></div></div>
+    </div>
   </div>
   </div>
 
@@ -2514,6 +2660,8 @@ function entrarComPerfil(user){
   document.getElementById('tab-financeiro').style.display=ehAdmin?'':'none';
   // Documentos: admin e loja (role 'user'); ponto/auditor não veem
   document.getElementById('tab-documentos').style.display=(ehAdmin || user.role==='user')?'':'none';
+  document.getElementById('tab-escala').style.display=ehAdmin?'':'none';
+  document.getElementById('tab-advertencia').style.display=ehAdmin?'':'none';
   ocultarGruposVazios();
   buildStoreSelect(user);
   showPage('pg-app');
@@ -2584,7 +2732,7 @@ function buildStoreSelect(user){
 //  NAVIGATION
 // ═══════════════════════════════════════════════
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on');}
-function showAllScr(active){['sel','cl','ok','hist','painel','score','ia','auditoria','padrao','estoque-ia','duvidas','ponto','ponto-eq','funcionarios','financeiro','documentos','segmento','admin'].forEach(s=>{const el=document.getElementById('scr-'+s);if(el)el.style.display=s===active?'':'none';});}
+function showAllScr(active){['sel','cl','ok','hist','painel','score','ia','auditoria','padrao','estoque-ia','duvidas','ponto','ponto-eq','funcionarios','financeiro','documentos','segmento','admin','escala','advertencia'].forEach(s=>{const el=document.getElementById('scr-'+s);if(el)el.style.display=s===active?'':'none';});}
 function goTab(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   document.getElementById('tab-'+t)?.classList.add('on');
@@ -2605,6 +2753,8 @@ function goTab(t){
   else if(t==='financeiro'){showAllScr('financeiro');initFinanceiro();}
   else if(t==='documentos'){showAllScr('documentos');loadDocumentos();}
   else if(t==='admin'){showAllScr('admin');renderAdmin();loadZApiConfig();syncZApiFromFirebase();}
+  else if(t==='escala'){showAllScr('escala');escInit();}
+  else if(t==='advertencia'){showAllScr('advertencia');advInit();}
 }
 function goBack(){goTab('sel');}
 function newCL(){ST.editingId=null;goTab('sel');}
@@ -7729,8 +7879,8 @@ function toggleMenu(){
 // ===== Grupos do menu lateral =====
 const MENU_GRUPOS={
   checklist:['sel','hist','painel','score','auditoria','padrao','estoque-ia','ia'],
-  ponto:['ponto','ponto-eq'],
-  admin:['admin','funcionarios','segmento']
+  ponto:['ponto','ponto-eq','escala'],
+  admin:['admin','funcionarios','segmento','advertencia']
 };
 function toggleGroup(nome){
   const g=document.getElementById('grp-'+nome);
@@ -7882,6 +8032,167 @@ window.loadZApiLog=loadZApiLog;
 window.addDestinatarioZApi=addDestinatarioZApi;
 window.removerDestinatarioZApi=removerDestinatarioZApi;
 window.toggleDestinatarioZApi=toggleDestinatarioZApi;
+
+// ═══════════════════════════════════════════════
+//  RH — ESCALA 5x2 + ADVERTÊNCIA
+// ═══════════════════════════════════════════════
+var ESC_FUNCS=[], ESC_GRID=null, ESC_INIT=false, ADV_INIT=false;
+var RH_DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function rhHtml(s){return (s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function rhLojaOptions(){return '<option value="">— selecione a loja —</option>'+Object.keys(STORES).map(function(k){return '<option value="'+k+'">'+STORES[k]+'</option>';}).join('');}
+function rhToISO(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function rhHojeISO(){return rhToISO(new Date());}
+function rhParseISO(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function rhFmtDM(d){return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}
+function rhFmtBR(iso){if(!iso)return '';var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function rhSegunda(d){var x=new Date(d);var g=x.getDay();var diff=(g===0?-6:1-g);x.setDate(x.getDate()+diff);return x;}
+
+// ---- ESCALA ----
+function escInit(){
+  if(!ESC_INIT){
+    document.getElementById('esc-loja').innerHTML=rhLojaOptions();
+    document.getElementById('esc-inicio').value=rhToISO(rhSegunda(new Date()));
+    ESC_INIT=true;
+  }
+  escRenderFuncs();
+}
+function escAddFunc(){
+  var inp=document.getElementById('esc-nome'),cg=document.getElementById('esc-cargo');
+  var nome=(inp.value||'').trim(); if(!nome)return;
+  ESC_FUNCS.push({nome:nome,cargo:(cg.value||'').trim()});
+  inp.value='';cg.value='';inp.focus();escRenderFuncs();
+}
+function escRemoveFunc(i){ESC_FUNCS.splice(i,1);escRenderFuncs();}
+function escRenderFuncs(){
+  var box=document.getElementById('esc-lista');
+  if(!ESC_FUNCS.length){box.innerHTML='<p class="rh-hint">Nenhum funcionário adicionado ainda.</p>';}
+  else{box.innerHTML=ESC_FUNCS.map(function(f,i){return '<div class="rh-chip"><span>'+rhHtml(f.nome)+(f.cargo?' · <em>'+rhHtml(f.cargo)+'</em>':'')+'</span><button class="no-print" onclick="escRemoveFunc('+i+')">✕</button></div>';}).join('');}
+  document.getElementById('esc-gerar').disabled=ESC_FUNCS.length===0;
+}
+function escGerar(){
+  if(!ESC_FUNCS.length)return;
+  var ns=parseInt(document.getElementById('esc-semanas').value)||4;
+  var sv=document.getElementById('esc-inicio').value;
+  var start=rhSegunda(sv?rhParseISO(sv):new Date());
+  ESC_GRID=[];
+  for(var w=0;w<ns;w++){
+    var week={dates:[],cells:[]};
+    for(var d=0;d<7;d++){var dt=new Date(start);dt.setDate(start.getDate()+w*7+d);week.dates.push(dt);}
+    ESC_FUNCS.forEach(function(f,i){
+      var row=[true,true,true,true,true,true,true];
+      var fstart=((i*2)+w)%7;
+      row[fstart]=false;row[(fstart+1)%7]=false;
+      week.cells.push(row);
+    });
+    ESC_GRID.push(week);
+  }
+  escRender();
+  document.getElementById('esc-resultado').style.display='';
+  document.getElementById('esc-resultado').scrollIntoView({behavior:'smooth'});
+}
+function escToggle(w,i,d){ESC_GRID[w].cells[i][d]=!ESC_GRID[w].cells[i][d];escRender();}
+function escRender(){
+  var loja=document.getElementById('esc-loja');
+  var lojaNome=loja.options[loja.selectedIndex]?loja.options[loja.selectedIndex].text:'';
+  var h='<div class="esc-wk-title" style="margin-top:0;">Escala 5x2'+(lojaNome&&lojaNome.indexOf('—')<0?' · '+rhHtml(lojaNome):'')+'</div>';
+  ESC_GRID.forEach(function(week,w){
+    h+='<div class="esc-wk-title">Semana '+(w+1)+' · '+rhFmtDM(week.dates[0])+' a '+rhFmtDM(week.dates[6])+'</div>';
+    h+='<div class="esc-tbl-wrap"><table class="esc-tbl"><thead><tr><th class="esc-nm">Funcionário</th>';
+    for(var d=0;d<7;d++){h+='<th>'+RH_DIAS[d]+'<small>'+week.dates[d].getDate()+'</small></th>';}
+    h+='<th class="esc-fg">Folgas</th></tr></thead><tbody>';
+    ESC_FUNCS.forEach(function(f,i){
+      var row=week.cells[i];var folgas=row.filter(function(x){return !x;}).length;
+      h+='<tr><td class="esc-nm">'+rhHtml(f.nome)+(f.cargo?'<small>'+rhHtml(f.cargo)+'</small>':'')+'</td>';
+      for(var d=0;d<7;d++){h+='<td class="esc-cell '+(row[d]?'esc-t':'esc-f')+'" onclick="escToggle('+w+','+i+','+d+')">'+(row[d]?'T':'F')+'</td>';}
+      h+='<td class="esc-fg '+(folgas!==2?'esc-fg-warn':'')+'">'+folgas+'</td></tr>';
+    });
+    h+='<tr class="esc-cov"><td class="esc-nm">Trabalhando</td>';
+    for(var d=0;d<7;d++){var c=0;ESC_FUNCS.forEach(function(f,i){if(week.cells[i][d])c++;});h+='<td class="'+(c===0?'esc-zero':'')+'">'+c+'</td>';}
+    h+='<td class="esc-fg"></td></tr></tbody></table></div>';
+  });
+  document.getElementById('esc-grid').innerHTML=h;
+}
+
+// ---- ADVERTÊNCIA ----
+var ADV_MOTIVOS={
+  atraso:'Atrasos reiterados no horário de entrada, sem justificativa.',
+  falta:'Ausência ao trabalho sem justificativa (falta injustificada).',
+  desidia:'Desídia no desempenho das funções, com falta de zelo e produtividade.',
+  insub:'Descumprimento de ordem direta e legítima de superior hierárquico (insubordinação).',
+  indisc:'Descumprimento de norma interna da empresa (indisciplina).',
+  uniforme:'Descumprimento das normas de uniforme e/ou higiene estabelecidas pela empresa.',
+  celular:'Uso indevido de telefone celular durante a jornada de trabalho, contrariando norma interna.',
+  caixa:'Divergência de caixa e/ou descumprimento do procedimento financeiro da loja.'
+};
+function advInit(){
+  if(!ADV_INIT){
+    document.getElementById('adv-loja').innerHTML=rhLojaOptions();
+    advLoadEmpresa();
+    document.getElementById('adv-dtdoc').value=rhHojeISO();
+    advToggleDias();
+    ADV_INIT=true;
+  }
+}
+function advLoadEmpresa(){
+  var e={};try{e=JSON.parse(localStorage.getItem('cb_empresa')||'{}');}catch(x){}
+  document.getElementById('adv-raz').value=e.razao||'Casa de Bolos';
+  document.getElementById('adv-cnpj').value=e.cnpj||'';
+  document.getElementById('adv-end').value=e.endereco||'';
+}
+function advSalvarEmpresa(){
+  var e={razao:document.getElementById('adv-raz').value.trim(),cnpj:document.getElementById('adv-cnpj').value.trim(),endereco:document.getElementById('adv-end').value.trim()};
+  try{localStorage.setItem('cb_empresa',JSON.stringify(e));}catch(x){}
+}
+function advToggleDias(){document.getElementById('adv-dias-wrap').style.display=(document.getElementById('adv-tipo').value==='suspensao')?'':'none';}
+function advMotivo(){var m=document.getElementById('adv-motivo').value,d=document.getElementById('adv-desc');if(m&&ADV_MOTIVOS[m]&&!d.value.trim())d.value=ADV_MOTIVOS[m];}
+function advGerar(){
+  advSalvarEmpresa();
+  var g=function(id){return (document.getElementById(id).value||'').trim();};
+  var falta=[];
+  if(!g('adv-nome'))falta.push('nome');
+  if(!g('adv-cargo'))falta.push('cargo');
+  if(!g('adv-dtfato'))falta.push('data do fato');
+  if(!g('adv-desc'))falta.push('descrição do fato');
+  var err=document.getElementById('adv-erro');
+  if(falta.length){err.textContent='Preencha: '+falta.join(', ')+'.';err.style.display='';return;}
+  err.style.display='none';
+  var tipo=g('adv-tipo');
+  var titulo=tipo==='suspensao'?'COMUNICADO DE SUSPENSÃO DISCIPLINAR':(tipo==='verbal'?'REGISTRO DE ADVERTÊNCIA VERBAL':'ADVERTÊNCIA ESCRITA');
+  var razao=g('adv-raz')||'Casa de Bolos', cnpj=g('adv-cnpj'), endereco=g('adv-end');
+  var nome=g('adv-nome'), cargo=g('adv-cargo'), cpf=g('adv-cpf');
+  var lj=document.getElementById('adv-loja'); var lojaNome=(lj.selectedIndex>0&&lj.options[lj.selectedIndex])?lj.options[lj.selectedIndex].text:'';
+  var dtFato=rhFmtBR(g('adv-dtfato')), dtDoc=rhFmtBR(g('adv-dtdoc')||rhHojeISO());
+  var desc=g('adv-desc'), orient=g('adv-orient'), t1=g('adv-test1'), t2=g('adv-test2'), dias=g('adv-dias');
+  var H='';
+  H+='<h2>'+rhHtml(titulo)+'</h2>';
+  var emp=rhHtml(razao);if(cnpj)emp+=' · CNPJ '+rhHtml(cnpj);if(endereco)emp+='<br>'+rhHtml(endereco);
+  H+='<div class="adv-emp">'+emp+'</div>';
+  H+='<p style="text-align:right;">Rio de Janeiro, '+dtDoc+'.</p>';
+  H+='<div class="adv-meta"><strong>Ao(À) Sr(a).:</strong> '+rhHtml(nome)+'<br><strong>Cargo:</strong> '+rhHtml(cargo);
+  if(cpf)H+='<br><strong>CPF:</strong> '+rhHtml(cpf);
+  if(lojaNome)H+='<br><strong>Unidade:</strong> '+rhHtml(lojaNome);
+  H+='</div>';
+  H+='<p>Pela presente, a empresa '+rhHtml(razao)+', no exercício regular do seu poder diretivo e disciplinar (art. 2º da Consolidação das Leis do Trabalho), vem formalizar a aplicação da medida disciplinar abaixo, em razão do fato a seguir descrito:</p>';
+  H+='<p><strong>Fato ocorrido em '+dtFato+':</strong> '+rhHtml(desc)+'</p>';
+  if(tipo==='suspensao'){
+    H+='<p>Em decorrência, fica Vossa Senhoria <strong>suspenso(a) de suas atividades pelo período de '+rhHtml(dias||'1')+' dia(s)</strong>, com o correspondente desconto na remuneração, sem prejuízo das demais medidas cabíveis.</p>';
+  }
+  if(orient){H+='<p>'+rhHtml(orient)+'</p>';}
+  else{H+='<p>Reforçamos que o cumprimento das normas internas e das obrigações do contrato de trabalho é essencial ao bom andamento do serviço. A <strong>reincidência</strong> poderá ensejar a aplicação de penalidades mais graves, inclusive a rescisão do contrato de trabalho por justa causa, nos termos do art. 482 da CLT.</p>';}
+  H+='<p style="font-size:.76rem;color:#444;">A assinatura abaixo tem por finalidade exclusiva comprovar a <strong>ciência</strong> desta comunicação, não significando concordância com o seu conteúdo. É facultado ao(à) empregado(a) registrar ressalva.</p>';
+  H+='<div class="adv-sign"><div class="adv-line">'+rhHtml(razao)+' — Responsável pela empresa</div>';
+  H+='<div class="adv-line">'+rhHtml(nome)+' — Ciência do(a) empregado(a) &nbsp;&nbsp; Data: ___/___/______</div>';
+  H+='<p style="margin-top:22px;font-size:.76rem;">(&nbsp;&nbsp;) O(A) empregado(a) recusou-se a assinar. Confirmam a apresentação as testemunhas abaixo:</p>';
+  H+='<div class="adv-line">Testemunha 1: '+(t1?rhHtml(t1):'')+'</div>';
+  H+='<div class="adv-line">Testemunha 2: '+(t2?rhHtml(t2):'')+'</div></div>';
+  H+='<div class="adv-foot">Documento gerado pelo CheckPro como modelo de apoio. A CLT não define um modelo obrigatório de advertência; recomenda-se validar a aplicação com a assessoria jurídica/contábil e a Convenção Coletiva da categoria. Aplique a medida em particular e com imediatidade em relação ao fato.</div>';
+  document.getElementById('adv-doc').innerHTML=H;
+  document.getElementById('adv-resultado').style.display='';
+  document.getElementById('adv-resultado').scrollIntoView({behavior:'smooth'});
+}
+window.escInit=escInit;window.escAddFunc=escAddFunc;window.escRemoveFunc=escRemoveFunc;window.escGerar=escGerar;window.escToggle=escToggle;
+window.advInit=advInit;window.advToggleDias=advToggleDias;window.advMotivo=advMotivo;window.advGerar=advGerar;window.advSalvarEmpresa=advSalvarEmpresa;
+
 window.updDestTipo=updDestTipo;
 </script>
 </body>
