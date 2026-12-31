@@ -11,31 +11,31 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* TEMA ESCURO FINTECH — variáveis remapeadas */
-  --cr:#0E1116;    /* fundo principal (era creme) */
-  --wm:#161B22;    /* superfícies/cards (era branco quente) */
-  --br:#E6EAF0;    /* texto principal (era marrom escuro) */
-  --md:#A9B2C0;    /* texto secundário (era marrom médio) */
-  --lt:#8B95A5;    /* texto terciário (era marrom claro) */
-  --gd:#E0B450;    /* dourado (mantido, levemente ajustado) */
-  --gn:#22C55E;--gnb:#16271C;--rd:#EF4444;--or:#F59E0B;
-  /* tons de apoio do tema escuro */
-  --bg2:#161B22;--bg3:#1F262F;--line:#262E38;--ac:#3B82F6;
+  /* TEMA CLARO — Casa de Bolos (confeitaria) */
+  --cr:#F7F2E9;    /* fundo principal (creme quente) */
+  --wm:#FFFDF9;    /* superfícies/cards (branco quente) */
+  --br:#2A211A;    /* texto principal (chocolate) */
+  --md:#6B5B49;    /* texto secundário (marrom médio) */
+  --lt:#9A8A77;    /* texto terciário (marrom claro) */
+  --gd:#B07512;    /* caramelo/dourado (marca) */
+  --gn:#1E9E55;--gnb:#E7F4EC;--rd:#C0392B;--or:#C7881B;
+  /* tons de apoio */
+  --bg2:#FBF8F2;--bg3:#F2ECE1;--line:#E7DECF;--ac:#B07512;
   --r:14px;--rs:10px;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 body{background:var(--cr);font-family:'DM Sans',sans-serif;color:var(--br);min-height:100vh;}
 /* Atmosfera sutil de fundo */
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(1200px 600px at 50% -10%, rgba(59,130,246,.06), transparent 60%);pointer-events:none;z-index:0;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(1100px 560px at 50% -8%, rgba(176,117,18,.07), transparent 60%);pointer-events:none;z-index:0;}
 .page{display:none;min-height:100vh;position:relative;z-index:1;}
 /* Inputs e selects no tema escuro */
 input,select,textarea{background:var(--bg3)!important;color:var(--br)!important;border-color:var(--line)!important;}
-input::placeholder,textarea::placeholder{color:#5A6472!important;}
+input::placeholder,textarea::placeholder{color:#A89A86!important;}
 input:focus,select:focus,textarea:focus{border-color:var(--ac)!important;outline:none;}
 select option{background:var(--bg2);color:var(--br);}
 .page.on{display:block;animation:fu .3s ease;}
 @keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.hdr{background:var(--wm);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.hdr{background:var(--wm);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(42,33,26,.08);}
 .logo{font-family:'DM Serif Display',serif;color:var(--gd);font-size:1.15rem;}
 .logo small{color:var(--lt);font-size:.6rem;display:block;letter-spacing:1.5px;}
 .hdr-right{display:flex;align-items:center;gap:10px;}
@@ -53,7 +53,7 @@ select option{background:var(--bg2);color:var(--br);}
   transition:width .28s cubic-bezier(.4,0,.2,1);scrollbar-width:none;
 }
 .tabs::-webkit-scrollbar{display:none;}
-.tabs:hover{width:230px;box-shadow:8px 0 40px rgba(0,0,0,.5);}
+.tabs:hover{width:230px;box-shadow:8px 0 40px rgba(42,33,26,.12);}
 .tab{
   flex:0 0 auto;
   padding:14px 0;border:none;background:transparent;
@@ -100,7 +100,7 @@ select option{background:var(--bg2);color:var(--br);}
 @media(max-width:768px){
   .menu-btn{display:flex;}
   .tabs{width:230px;transform:translateX(-100%);transition:transform .28s;z-index:200;}
-  .tabs.open{transform:translateX(0);box-shadow:8px 0 40px rgba(0,0,0,.6);}
+  .tabs.open{transform:translateX(0);box-shadow:8px 0 40px rgba(42,33,26,.18);}
   .tabs:hover{width:230px;}
   .tab-tx,.grp-arrow{opacity:1;}
   .app-content{margin-left:0;}
